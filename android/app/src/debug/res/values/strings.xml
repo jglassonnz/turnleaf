@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<!-- Local debug builds only: tell the dev build apart from the installed release app. -->
+<resources>
+    <string name="app_name">Turnleaf Dev</string>
+    <string name="title_activity_main">Turnleaf Dev</string>
+    <color name="ic_launcher_dev_background">#F2A33A</color>
+</resources>
