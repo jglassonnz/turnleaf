@@ -50,6 +50,8 @@ export interface Appearance {
   publisherStyles: boolean;
   hyphenation: boolean;
   progressBar: boolean;
+  /** Slide pages on turns and let paginated pages follow a horizontal drag. */
+  pageAnimation: boolean;
   readingShortcuts: boolean;
   keepAwake: boolean;
   volumeButtons: boolean;
@@ -76,6 +78,7 @@ export const defaultAppearance: Appearance = {
   publisherStyles: true,
   hyphenation: false,
   progressBar: true,
+  pageAnimation: true,
   readingShortcuts: true,
   keepAwake: false,
   volumeButtons: false,
@@ -148,6 +151,7 @@ export function parseAppearance(value: string): Appearance {
   const rawPublisherStyles = readOwnField(parsed, 'publisherStyles');
   const rawProgressBar = readOwnField(parsed, 'progressBar');
   const rawReadingShortcuts = readOwnField(parsed, 'readingShortcuts');
+  const rawPageAnimation = readOwnField(parsed, 'pageAnimation');
   return {
     mode,
     flow,
@@ -194,6 +198,8 @@ export function parseAppearance(value: string): Appearance {
     hyphenation: readOwnField(parsed, 'hyphenation') === true,
     progressBar:
       typeof rawProgressBar === 'boolean' ? rawProgressBar : defaultAppearance.progressBar,
+    pageAnimation:
+      typeof rawPageAnimation === 'boolean' ? rawPageAnimation : defaultAppearance.pageAnimation,
     readingShortcuts:
       typeof rawReadingShortcuts === 'boolean'
         ? rawReadingShortcuts

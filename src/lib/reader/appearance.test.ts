@@ -26,6 +26,12 @@ describe('appearance serialization', () => {
     expect(readingColorScheme('dark')).toBe('dark');
   });
 
+  it('defaults page animation on and keeps an explicit opt-out', () => {
+    expect(parseAppearance('{}').pageAnimation).toBe(true);
+    expect(parseAppearance('{"pageAnimation":false}').pageAnimation).toBe(false);
+    expect(parseAppearance('{"pageAnimation":0}').pageAnimation).toBe(true);
+  });
+
   it('round trips dyslexic and publisher fontFamily presets and falls back on unknown values', () => {
     for (const fontFamily of ['book', 'sans', 'accessible', 'dyslexic', 'publisher'] as const) {
       const next = { ...defaultAppearance, fontFamily };
@@ -122,6 +128,7 @@ describe('appearance serialization', () => {
           publisherStyles: 'no',
           hyphenation: 'yes',
           progressBar: null,
+          pageAnimation: 'off',
           readingShortcuts: 'no',
           keepAwake: 1,
           volumeButtons: 'true',
