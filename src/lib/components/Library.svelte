@@ -92,6 +92,15 @@
   import { resolveContinueReading } from '../library/continue-reading';
   import { deriveReadingListNeighbors } from '../library/reading-list-neighbors';
   import {
+    SERVER_SCOPED_SETTINGS_GROUPS,
+    SETTINGS_BACKUP_PREFERENCE_KEYS,
+    collectSettingsBackup,
+    settingsBackupGroups,
+    settingsToRestore,
+    type SettingsBackup,
+    type SettingsBackupGroup,
+  } from '../backup/settings-backup';
+  import {
     LAST_OPEN_BOOK_PREFERENCE_KEY,
     REOPEN_LAST_BOOK_PREFERENCE_KEY,
     claimLaunchReopen,
@@ -166,6 +175,7 @@
     saveServer,
     ServerCasMismatchError,
     setPreference,
+    setPreferences,
     updateSeriesTaxonomy,
     type BookRecord,
     type HeldSyncConflict,
@@ -674,6 +684,16 @@
         snapshotStartedAt: string;
         opener: HTMLElement | null;
         step?: 'initial' | 'confirm-reset' | undefined;
+        error?: string | undefined;
+      }
+    | {
+        id: number;
+        kind: 'settings-restore';
+        groups: SettingsBackupGroup[];
+        sameServer: boolean;
+        skippedCount: number;
+        opener: HTMLElement | null;
+        resolve: (choice: 'restore' | 'skip' | 'cancel') => void;
         error?: string | undefined;
       }
     | {
@@ -8601,6 +8621,7 @@
       return;
     }
     libraryConfirm = null;
+    if (cancelled.kind === 'settings-restore') cancelled.resolve('cancel');
     if (cancelled.kind === 'gate-continuity') {
       if (isCurrentConnection(cancelled.generation, cancelled.serverId, cancelled.credentialRef)) {
         pendingGateConfirm = {
@@ -12766,7 +12787,8 @@
         { exportTextDocument },
       ] = await Promise.all([preloadNotesBackup(), preloadDocumentExport()]);
       const items = await loadLibraryNotesBackupItems(session);
-      if (!items || items.length === 0) {
+      const settings = items ? await loadSettingsBackup() : {};
+      if (!items || (items.length === 0 && Object.keys(settings).length === 0)) {
         if (
           libraryConfirm?.id === initiatingConfirm.id &&
           libraryConfirm.kind === 'delete-server'
@@ -12780,7 +12802,7 @@
       }
       const context = await getNotesBackupServerContext(session);
       if (!context) return false;
-      const content = serializeReadingNotesBackup(items, context.binding);
+      const content = serializeReadingNotesBackup(items, context.binding, undefined, settings);
       let statusMessage = '';
       try {
         const outcome = await exportTextDocument({
@@ -12891,13 +12913,15 @@
           if (!isCurrentNotesBackupSettingsSession(session)) return;
           const items = await loadLibraryNotesBackupItems(session);
           if (!items || !isCurrentNotesBackupSettingsSession(session)) return;
-          if (items.length === 0) {
+          const settings = await loadSettingsBackup();
+          if (!isCurrentNotesBackupSettingsSession(session)) return;
+          if (items.length === 0 && Object.keys(settings).length === 0) {
             notesBackupMessage = t('notesBackup.emptyLibrary');
             return;
           }
           const context = await getNotesBackupServerContext(session);
           if (!context || !isCurrentNotesBackupSettingsSession(session)) return;
-          const content = serializeReadingNotesBackup(items, context.binding);
+          const content = serializeReadingNotesBackup(items, context.binding, undefined, settings);
           if (copy) {
             const copied = await copyTextWithExecFallback(content);
             if (!isCurrentNotesBackupSettingsSession(session)) return;
@@ -13286,6 +13310,116 @@
     return true;
   }
 
+  const SETTINGS_GROUP_LABEL_KEYS: Record<SettingsBackupGroup, MessageKey> = {
+    theme: 'settingsBackup.group.theme',
+    language: 'settingsBackup.group.language',
+    appearance: 'settingsBackup.group.appearance',
+    library: 'settingsBackup.group.library',
+    libraryServer: 'settingsBackup.group.libraryServer',
+    sync: 'settingsBackup.group.sync',
+    dictionary: 'settingsBackup.group.dictionary',
+    readingSpeed: 'settingsBackup.group.readingSpeed',
+  };
+
+  async function loadSettingsBackup(): Promise<SettingsBackup> {
+    try {
+      return collectSettingsBackup(await getPreferences(SETTINGS_BACKUP_PREFERENCE_KEYS));
+    } catch {
+      return {};
+    }
+  }
+
+  /** Shows which settings a backup would replace and waits for the reader's choice. */
+  function askSettingsRestore(
+    settings: SettingsBackup,
+    sameServer: boolean,
+    skippedCount: number,
+    opener: HTMLElement | null,
+  ): Promise<'restore' | 'skip' | 'cancel' | 'nothing'> {
+    const groups = settingsBackupGroups(settings).filter(
+      (group) => sameServer || !SERVER_SCOPED_SETTINGS_GROUPS.has(group),
+    );
+    // Only another server's shelf and catalog filters: there is nothing to restore here.
+    if (groups.length === 0) return Promise.resolve('nothing');
+    return new Promise((resolve) => {
+      libraryConfirm = {
+        id: ++libraryConfirmSequence,
+        kind: 'settings-restore',
+        groups,
+        sameServer,
+        skippedCount,
+        opener,
+        resolve,
+      };
+    });
+  }
+
+  function resolveSettingsRestore(
+    activeConfirm: Extract<LibraryConfirmation, { kind: 'settings-restore' }>,
+    choice: 'restore' | 'skip',
+  ): void {
+    if (libraryConfirm?.id === activeConfirm.id) libraryConfirm = null;
+    activeConfirm.resolve(choice);
+  }
+
+  /**
+   * Writes only the whitelisted settings in the backup and applies them to the
+   * open library; everything else (notes, servers, downloads) is untouched.
+   */
+  async function applySettingsRestore(
+    settings: SettingsBackup,
+    sameServer: boolean,
+  ): Promise<void> {
+    const restore = settingsToRestore(settings, { sameServer });
+    if (restore.size === 0) return;
+    await setPreferences(restore);
+    if (destroyed) return;
+    const theme = restore.get('uiTheme');
+    if (theme && isSkeletonTheme(theme)) await updateTheme(theme);
+    const mode = restore.get('uiMode');
+    if (mode === 'light' || mode === 'dark') await updateMode(mode);
+    const locale = restore.get(LOCALE_PREFERENCE_KEY);
+    if (locale) await setLocalePreference(normalizeLocalePreference(locale));
+    if (restore.has('syncFurthest')) pendingAutoSync = restore.get('syncFurthest') === 'true';
+    if (restore.has(REOPEN_LAST_BOOK_PREFERENCE_KEY)) {
+      reopenLastBookEnabled = parseReopenLastBookSetting(
+        restore.get(REOPEN_LAST_BOOK_PREFERENCE_KEY),
+      );
+    }
+    if (restore.has('libraryView')) viewMode = parseViewMode(restore.get('libraryView') ?? null);
+    if (restore.has('libraryDownloadedOnly')) {
+      downloadedOnly = parseBooleanPreference(restore.get('libraryDownloadedOnly'), false);
+    }
+    if (
+      restore.has(READING_STATUS_PREFERENCE_KEY) ||
+      restore.has(LEGACY_HIDE_COMPLETED_PREFERENCE_KEY)
+    ) {
+      readingStatus = resolveReadingStatusPreference(
+        restore.get(READING_STATUS_PREFERENCE_KEY),
+        restore.get(LEGACY_HIDE_COMPLETED_PREFERENCE_KEY),
+      ).filter;
+    }
+    if (restore.has('libraryShelf'))
+      activeShelf = parseShelfPreference(restore.get('libraryShelf'));
+    if (restore.has('librarySort') || restore.has('libraryShelf')) {
+      sortOrder = parseSortOrder(restore.get('librarySort') ?? sortOrder, activeShelf);
+    }
+    if (restore.has('libraryAuthor')) authorFilter = restore.get('libraryAuthor') ?? '';
+    if (restore.has('librarySeries')) seriesFilter = restore.get('librarySeries') ?? '';
+    if (restore.has('libraryGenre')) genreFilter = restore.get('libraryGenre') ?? '';
+    if (restore.has('libraryTag')) tagFilter = restore.get('libraryTag') ?? '';
+    if (
+      !loading &&
+      ['libraryShelf', 'libraryAuthor', 'librarySeries', 'libraryGenre', 'libraryTag'].some((key) =>
+        restore.has(key),
+      )
+    ) {
+      // Validate restored catalog choices the way launch does, so a shelf or filter that no
+      // longer exists cannot hide every book. A refresh in flight validates them when it ends.
+      clearUnavailableFacets({ includeShelf: !refreshing });
+    }
+  }
+
   async function restoreNotesFromRawJsonLocked(
     raw: string,
     session: NotesBackupSettingsSession,
@@ -13300,11 +13434,16 @@
       libraryConfirm = null;
     }
     try {
-      const { isCompatibleReadingNotesBackupServer, parseReadingNotesBackup } =
-        await preloadNotesBackup();
+      const {
+        isCompatibleReadingNotesBackupServer,
+        isSameSettingsBackupServer,
+        parseReadingNotesBackup,
+      } = await preloadNotesBackup();
       if (!isCurrentNotesBackupSettingsSession(session)) return;
       const backup = parseReadingNotesBackup(raw);
-      if (backup.books.length === 0) {
+      const backupSettings = backup.settings ?? {};
+      const hasSettings = Object.keys(backupSettings).length > 0;
+      if (backup.books.length === 0 && !hasSettings) {
         notesBackupMessage = t('notesBackup.emptyBackup');
         return;
       }
@@ -13316,6 +13455,30 @@
         context.identity,
       );
       if (!isCurrentNotesBackupSettingsSession(session)) return;
+      if (hasSettings) {
+        // Notes may follow a Kavita account to another server; server-scoped settings may not.
+        const sameSettingsServer = await isSameSettingsBackupServer(
+          backup,
+          session.baseUrl,
+          context.identity,
+        );
+        if (!isCurrentNotesBackupSettingsSession(session)) return;
+        const choice = await askSettingsRestore(
+          backupSettings,
+          sameSettingsServer,
+          backup.skippedSettings?.length ?? 0,
+          restoreOpener,
+        );
+        if (choice === 'cancel' || !isCurrentNotesBackupSettingsSession(session)) return;
+        if (choice === 'restore') {
+          await applySettingsRestore(backupSettings, sameSettingsServer);
+          if (!isCurrentNotesBackupSettingsSession(session)) return;
+          notesBackupMessage = t('settingsBackup.restored');
+        } else if (choice === 'nothing' && backup.books.length === 0) {
+          notesBackupMessage = t('settingsBackup.otherServerNothingRestored');
+        }
+      }
+      if (backup.books.length === 0) return;
       if (!compatible) {
         libraryConfirm = {
           id: ++libraryConfirmSequence,
@@ -13402,7 +13565,7 @@
         const filename = event.data.fileName || 'turnleaf-notes.md';
         status = t('notesBackup.savedMarkdown', { filename });
       } else {
-        const filename = event.data.fileName || 'turnleaf-notes-backup.json';
+        const filename = event.data.fileName || 'turnleaf-backup.json';
         status = t('notesBackup.savedJson', { filename });
       }
       setMessage(status);
@@ -17538,6 +17701,42 @@
         />
       </ConfirmDialog>
     {/if}
+  {:else if libraryConfirm.kind === 'settings-restore'}
+    {@const activeConfirm = libraryConfirm}
+    <ConfirmDialog
+      bind:this={libraryConfirmRef}
+      bind:dialogElement={libraryConfirmDialog}
+      title={t('settingsBackup.confirmTitle')}
+      description={t('settingsBackup.confirmBody')}
+      tone="primary"
+      confirmLabel={t('settingsBackup.restoreAction')}
+      secondaryLabel={t('settingsBackup.skipAction')}
+      secondaryTone="surface"
+      opener={activeConfirm.opener}
+      fallbackFocus={() => restoreFileBackupButton ?? settingsDialog}
+      onCancel={cancelLibraryConfirm}
+      onSecondary={() => resolveSettingsRestore(activeConfirm, 'skip')}
+      onConfirm={() => resolveSettingsRestore(activeConfirm, 'restore')}
+    >
+      <ul class="list-disc ps-5" data-purpose="settings-restore-groups">
+        {#each activeConfirm.groups as group (group)}
+          <li>{t(SETTINGS_GROUP_LABEL_KEYS[group])}</li>
+        {/each}
+      </ul>
+      {#if !activeConfirm.sameServer}
+        <p>{t('settingsBackup.otherServerNote')}</p>
+      {/if}
+      {#if activeConfirm.skippedCount > 0}
+        <p>
+          {t(
+            activeConfirm.skippedCount === 1
+              ? 'settingsBackup.skippedNoteOne'
+              : 'settingsBackup.skippedNote',
+            { count: activeConfirm.skippedCount },
+          )}
+        </p>
+      {/if}
+    </ConfirmDialog>
   {:else if libraryConfirm.kind === 'notes-backup-mismatch'}
     {@const activeConfirm = libraryConfirm}
     <ConfirmDialog

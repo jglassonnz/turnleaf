@@ -1178,7 +1178,7 @@ describe('App.svelte static ambient glows and reader unmount behavior', () => {
         expect(createObjectUrlSpy).toHaveBeenCalledOnce();
         expect(anchorClickSpy).toHaveBeenCalledOnce();
         expect(dialog?.querySelector('[role="status"]')?.textContent).toContain(
-          'Downloaded reading notes JSON backup.',
+          'Downloaded JSON backup.',
         );
       });
       expect(exportedBlob).not.toBeNull();

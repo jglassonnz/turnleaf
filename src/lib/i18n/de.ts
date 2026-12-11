@@ -1,9 +1,9 @@
 import type { PartialMessages } from './en';
 
 export const de: PartialMessages = {
-  'settings.notesBackupTitle': 'Sicherung für Lesenotizen & Fortschritt',
+  'settings.notesBackupTitle': 'Sicherung: Notizen, Fortschritt & Einstellungen',
   'settings.notesBackupDescription':
-    'Speichere Lesezeichen, Markierungen, Notizen und lokale Lesepositionen als JSON-Sicherung oder exportiere Notizen als Markdown.',
+    'Speichere Lesezeichen, Markierungen, Notizen, lokale Lesepositionen und deine Einstellungen (Designs, Leseansicht, Bibliotheksansicht, Synchronisierung, Wörterbuchoptionen, Lesegeschwindigkeit) als JSON-Sicherung oder exportiere Notizen als Markdown. API-Schlüssel und heruntergeladene Daten sind nie enthalten.',
   'notesBackup.exportJsonBackup': 'JSON-Sicherung exportieren',
   'notesBackup.exportMarkdown': 'Markdown exportieren',
   'notesBackup.exportBackupFirst': 'Zuerst Sicherung exportieren',
@@ -13,22 +13,46 @@ export const de: PartialMessages = {
   'notesBackup.restoreJsonBackup': 'JSON-Sicherung wiederherstellen',
   'notesBackup.pasteJsonBackup': 'JSON-Sicherung einfügen',
   'notesBackup.hidePasteRestore': 'JSON-Wiederherstellung ausblenden',
-  'notesBackup.pasteJsonLabel': 'Turnleaf-Lesenotizen-JSON einfügen',
+  'notesBackup.pasteJsonLabel': 'Turnleaf-JSON-Sicherung einfügen',
   'notesBackup.pasteJsonHint':
     'Füge ein von diesem Kavita-Server exportiertes Turnleaf-Sicherungs-JSON der Version 2 oder 3 ein (mit serverFingerprint und books).',
   'notesBackup.restorePastedJson': 'Eingefügtes JSON wiederherstellen',
   'notesBackup.exportedReadingNotes': 'Exportierte Lesenotizen',
   'notesBackup.selectAll': 'Alles auswählen',
-  'notesBackup.copied': 'Lesenotizen-JSON in die Zwischenablage kopiert.',
+  'notesBackup.copied': 'JSON-Sicherung in die Zwischenablage kopiert.',
   'notesBackup.markdownCopied': 'Lesenotizen-Markdown in die Zwischenablage kopiert.',
-  'notesBackup.downloaded': 'JSON-Sicherung der Lesenotizen heruntergeladen.',
+  'notesBackup.downloaded': 'JSON-Sicherung heruntergeladen.',
   'notesBackup.downloadedMarkdown': 'Markdown der Lesenotizen heruntergeladen.',
-  'notesBackup.savedJson': 'JSON-Sicherung der Lesenotizen als {filename} gespeichert.',
+  'notesBackup.savedJson': 'JSON-Sicherung als {filename} gespeichert.',
   'notesBackup.savedMarkdown': 'Lesenotizen-Markdown als {filename} gespeichert.',
   'notesBackup.copyFallback':
     'Die Zwischenablage ist nicht verfügbar. Wähle den Text im Feld unten aus und kopiere ihn.',
   'notesBackup.emptyLibrary':
     'Es gibt noch keine gespeicherten Lesezeichen oder Markierungen zum Exportieren.',
+  'settingsBackup.confirmTitle': 'Auch Einstellungen wiederherstellen?',
+  'settingsBackup.confirmBody':
+    'Diese Sicherung enthält Einstellungen. Beim Wiederherstellen werden deine aktuellen Einstellungen hierfür ersetzt:',
+  'settingsBackup.restoreAction': 'Einstellungen wiederherstellen',
+  'settingsBackup.skipAction': 'Einstellungen überspringen',
+  'settingsBackup.restored': 'Einstellungen wiederhergestellt.',
+  'settingsBackup.otherServerNote':
+    'Regal- und Katalogfilter werden übersprungen, weil diese Sicherung von einem anderen Server stammt.',
+  'settingsBackup.skippedNote':
+    '{count} unbekannte oder ungültige Einstellungen in der Datei werden ignoriert.',
+  'settingsBackup.skippedNoteOne':
+    '{count} unbekannte oder ungültige Einstellung in der Datei wird ignoriert.',
+  'settingsBackup.otherServerNothingRestored':
+    'Nichts wiederhergestellt: Diese Sicherung enthält nur Regal- und Katalogfilter, und die werden übersprungen, weil sie von einem anderen Server stammt.',
+  'settingsBackup.group.theme': 'App-Design und Hell-/Dunkelmodus (inkl. E-Ink)',
+  'settingsBackup.group.language': 'Sprache',
+  'settingsBackup.group.appearance':
+    'Leseansicht: Lesemodus, Schrift, Größe, Abstände, Ränder, Seitenwechsel, Uhr, Ausrichtung und Fußzeile',
+  'settingsBackup.group.library': 'Bibliotheksansicht, Sortierung und Filter',
+  'settingsBackup.group.libraryServer': 'Bibliotheksregal und Katalogfilter',
+  'settingsBackup.group.sync': 'Synchronisierung und Wiederöffnen beim Start',
+  'settingsBackup.group.dictionary': 'Wörterbuchoptionen (nicht das heruntergeladene Wörterbuch)',
+  'settingsBackup.group.readingSpeed': 'Gelernte Lesegeschwindigkeit',
+  'notesBackup.error.invalidSettings': 'Der Einstellungsbereich der Sicherung ist ungültig.',
   'notesBackup.emptyBackup': 'Die Sicherungsdatei enthält keine Lesezeichen oder Markierungen.',
   'notesBackup.restoredOne': 'Lesezeichen und Notizen für {count} Buch wiederhergestellt.',
   'notesBackup.restoredOther': 'Lesezeichen und Notizen für {count} Bücher wiederhergestellt.',

@@ -1,9 +1,9 @@
 import type { PartialMessages } from './en';
 
 export const pt: PartialMessages = {
-  'settings.notesBackupTitle': 'Backup de notas e progresso de leitura',
+  'settings.notesBackupTitle': 'Cópia de segurança: notas, progresso e definições',
   'settings.notesBackupDescription':
-    'Salve marcadores, destaques, notas e posições locais de leitura em um backup JSON, ou exporte as notas como Markdown.',
+    'Guarde marcadores, destaques, notas, posições de leitura locais e as suas definições (temas, aparência de leitura, vista da biblioteca, sincronização, opções do dicionário, velocidade de leitura) numa cópia JSON, ou exporte as notas em Markdown. Chaves de API e dados transferidos nunca são incluídos.',
   'notesBackup.exportJsonBackup': 'Exportar backup JSON',
   'notesBackup.exportMarkdown': 'Exportar Markdown',
   'notesBackup.exportBackupFirst': 'Exportar backup primeiro',
@@ -13,22 +13,46 @@ export const pt: PartialMessages = {
   'notesBackup.restoreJsonBackup': 'Restaurar backup JSON',
   'notesBackup.pasteJsonBackup': 'Colar backup JSON',
   'notesBackup.hidePasteRestore': 'Ocultar restauração do JSON colado',
-  'notesBackup.pasteJsonLabel': 'Cole o JSON das notas de leitura do Turnleaf',
+  'notesBackup.pasteJsonLabel': 'Cole uma cópia de segurança JSON do Turnleaf',
   'notesBackup.pasteJsonHint':
     'Cole um objeto JSON de backup do Turnleaf versão 2 ou 3 exportado deste servidor Kavita (incluindo serverFingerprint e books).',
   'notesBackup.restorePastedJson': 'Restaurar JSON colado',
   'notesBackup.exportedReadingNotes': 'Notas de leitura exportadas',
   'notesBackup.selectAll': 'Selecionar tudo',
-  'notesBackup.copied': 'O JSON das notas de leitura foi copiado para a área de transferência.',
+  'notesBackup.copied': 'Cópia de segurança JSON copiada para a área de transferência.',
   'notesBackup.markdownCopied':
     'O Markdown das notas de leitura foi copiado para a área de transferência.',
-  'notesBackup.downloaded': 'O backup JSON das notas de leitura foi baixado.',
+  'notesBackup.downloaded': 'Cópia de segurança JSON transferida.',
   'notesBackup.downloadedMarkdown': 'O Markdown das notas de leitura foi baixado.',
-  'notesBackup.savedJson': 'Backup JSON das notas de leitura salvo como {filename}.',
+  'notesBackup.savedJson': 'Cópia de segurança JSON guardada como {filename}.',
   'notesBackup.savedMarkdown': 'Markdown das notas de leitura salvo como {filename}.',
   'notesBackup.copyFallback':
     'A área de transferência não está disponível. Selecione e copie o texto do campo abaixo.',
   'notesBackup.emptyLibrary': 'Ainda não há marcadores ou destaques salvos para exportar.',
+  'settingsBackup.confirmTitle': 'Restaurar também as definições?',
+  'settingsBackup.confirmBody':
+    'Esta cópia inclui definições. Restaurá-las substitui as suas escolhas atuais para:',
+  'settingsBackup.restoreAction': 'Restaurar definições',
+  'settingsBackup.skipAction': 'Ignorar definições',
+  'settingsBackup.restored': 'Definições restauradas.',
+  'settingsBackup.otherServerNote':
+    'A estante e os filtros do catálogo são ignorados porque esta cópia é de outro servidor.',
+  'settingsBackup.skippedNote':
+    '{count} definições desconhecidas ou inválidas no ficheiro serão ignoradas.',
+  'settingsBackup.skippedNoteOne':
+    '{count} definição desconhecida ou inválida no ficheiro será ignorada.',
+  'settingsBackup.otherServerNothingRestored':
+    'Nada foi restaurado: esta cópia só contém a estante e os filtros do catálogo, que são ignorados porque é de outro servidor.',
+  'settingsBackup.group.theme': 'Tema da app e modo claro/escuro (incluindo e-ink)',
+  'settingsBackup.group.language': 'Idioma',
+  'settingsBackup.group.appearance':
+    'Aparência de leitura: modo, tipo de letra, tamanho, espaçamento, margens, mudança de página, relógio, orientação e rodapé',
+  'settingsBackup.group.library': 'Vista, ordenação e filtros da biblioteca',
+  'settingsBackup.group.libraryServer': 'Estante e filtros do catálogo',
+  'settingsBackup.group.sync': 'Opções de sincronização e reabertura ao iniciar',
+  'settingsBackup.group.dictionary': 'Opções do dicionário (não o dicionário transferido)',
+  'settingsBackup.group.readingSpeed': 'Velocidade de leitura aprendida',
+  'notesBackup.error.invalidSettings': 'A secção de definições da cópia não é válida.',
   'notesBackup.emptyBackup': 'O arquivo de backup não continha marcadores ou destaques.',
   'notesBackup.restoredOne': 'Marcadores e notas restaurados para {count} livro.',
   'notesBackup.restoredOther': 'Marcadores e notas restaurados para {count} livros.',

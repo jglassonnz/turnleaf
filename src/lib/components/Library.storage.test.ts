@@ -3363,7 +3363,7 @@ describe('Library local EPUB reconciliation and server deletion gating', () => {
     )!;
     const hint = pastePanel.querySelector<HTMLElement>('#settings-notes-paste-hint')!;
     const textarea = pastePanel.querySelector<HTMLTextAreaElement>('#settings-notes-paste-input')!;
-    expect(label?.textContent?.trim()).toBe('Paste Turnleaf reading notes JSON');
+    expect(label?.textContent?.trim()).toBe('Paste a Turnleaf JSON backup');
     expect(textarea.placeholder).toBe(READING_NOTES_BACKUP_PLACEHOLDER);
     expect(textarea.getAttribute('aria-describedby')).toBe('settings-notes-paste-hint');
     expect(hint?.textContent).toContain('version 2');
@@ -3607,7 +3607,7 @@ describe('Library local EPUB reconciliation and server deletion gating', () => {
     )!;
     const hint = pastePanel.querySelector<HTMLElement>('#settings-notes-paste-hint')!;
     const textarea = pastePanel.querySelector<HTMLTextAreaElement>('#settings-notes-paste-input')!;
-    expect(label?.textContent?.trim()).toBe('Paste Turnleaf reading notes JSON');
+    expect(label?.textContent?.trim()).toBe('Paste a Turnleaf JSON backup');
     expect(textarea.placeholder).toBe(READING_NOTES_BACKUP_PLACEHOLDER);
     expect(textarea.getAttribute('aria-describedby')).toBe('settings-notes-paste-hint');
     expect(hint?.textContent).toContain('version 2');

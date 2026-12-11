@@ -367,7 +367,7 @@ describe('Library Settings reading notes backup and native export', () => {
     });
     await vi.waitFor(() => {
       expect(androidDialog.textContent).toContain(
-        'Saved reading notes JSON backup as turnleaf-reading-notes-2026-12-06.json.',
+        'Saved JSON backup as turnleaf-reading-notes-2026-12-06.json.',
       );
     });
 
@@ -404,6 +404,149 @@ describe('Library Settings reading notes backup and native export', () => {
         }),
       );
     });
+  });
+
+  it('exports whitelisted settings with notes and never credentials, caches, or transient state', async () => {
+    const server = makeServer('primary');
+    const stored = new Map<string, string>([
+      ['appearance', JSON.stringify({ mode: 'sepia', fontSize: 22, footerLeft: 'clock' })],
+      ['uiMode', 'light'],
+      ['libraryView', 'list'],
+      ['reopenLastBook', 'false'],
+      ['dictionarySettings', JSON.stringify({ onlineLookup: true, manifestUrl: '' })],
+      ['readingSpeed', JSON.stringify({ v: 1, samples: [300, 310] })],
+      ['lastOpenBook', JSON.stringify({ v: 1, serverId: 'primary', bookId: 'primary:1:1' })],
+      ['readerWordCounts:primary:1:1', JSON.stringify({ v: 1, signature: 's', counts: [1] })],
+      ['staleCredentialRefs', JSON.stringify(['old-ref'])],
+    ]);
+    spyGetPreferences.mockImplementation(
+      async (keys) =>
+        new Map(keys.flatMap((key) => (stored.has(key) ? [[key, stored.get(key)!]] : []))),
+    );
+    spyGetPreferencesByPrefix.mockResolvedValue(new Map());
+    spyGetBooks.mockResolvedValue([]);
+    spyGetBookNoteMetadata.mockResolvedValue([]);
+    runtimeState.platform = 'android';
+    mockExportAndroidDocument.mockResolvedValueOnce({
+      exported: true,
+      fileName: 'turnleaf-reading-notes.json',
+    });
+
+    // No notes yet: a settings-only backup is still exported.
+    const dialog = await openSettingsDialog(server);
+    findButton(dialog, 'Export JSON backup')?.click();
+    await vi.waitFor(() => expect(mockExportAndroidDocument).toHaveBeenCalledTimes(1));
+    const exportCall = mockExportAndroidDocument.mock.calls[0]?.[0] as {
+      content: string;
+      fileName: string;
+    };
+    expect(exportCall.fileName).toMatch(/^turnleaf-backup-\d{4}-\d{2}-\d{2}\.json$/);
+    const content = exportCall.content;
+    const exported = JSON.parse(content) as {
+      version: number;
+      books: unknown[];
+      settings: Record<string, string>;
+    };
+    expect(exported.version).toBe(NOTES_BACKUP_VERSION);
+    expect(exported.books).toEqual([]);
+    expect(Object.keys(exported.settings).sort()).toEqual([
+      'appearance',
+      'dictionarySettings',
+      'libraryView',
+      'readingSpeed',
+      'reopenLastBook',
+      'uiMode',
+    ]);
+    expect(JSON.parse(exported.settings.appearance!)).toMatchObject({
+      mode: 'sepia',
+      fontSize: 22,
+      footerLeft: 'clock',
+    });
+    expect(content).not.toContain('secret-key');
+    expect(content).not.toContain('lastOpenBook');
+    expect(content).not.toContain('readerWordCounts');
+    expect(content).not.toContain('old-ref');
+  });
+
+  it('shows the settings a backup will replace and restores only those, or skips them', async () => {
+    const actualDb = await vi.importActual<typeof DatabaseModule>('../database/database');
+    spyGetPreferences.mockImplementation(actualDb.getPreferences);
+    spyGetPreferencesByPrefix.mockImplementation(actualDb.getPreferencesByPrefix);
+    spyGetBooks.mockImplementation(actualDb.getBooks);
+    spyGetBookNoteMetadata.mockImplementation(actualDb.getBookNoteMetadata);
+    const server = makeServer('primary');
+    await saveServer(server);
+    await setPreference('libraryView', 'grid');
+    await setPreference('lastOpenBook', 'keep-me');
+    const backup = (settings: Record<string, unknown>) =>
+      JSON.stringify({
+        format: 'turnleaf-reading-notes',
+        version: 5,
+        serverFingerprint: 'f'.repeat(64),
+        exportedAt: '2026-12-12T00:00:00.000Z',
+        books: [],
+        settings,
+      });
+
+    const dialog = await openSettingsDialog(server);
+    const restorePasted = async (payload: string) => {
+      if (!dialog.querySelector('textarea')) {
+        findButton(dialog, 'Paste JSON backup')?.click();
+        await flushUi();
+      }
+      const textarea = dialog.querySelector<HTMLTextAreaElement>('textarea')!;
+      textarea.value = payload;
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+      await flushUi();
+      findButton(dialog, 'Restore pasted JSON')?.click();
+      return vi.waitFor(() => {
+        const confirm = document.querySelector<HTMLElement>('[role="alertdialog"]');
+        expect(confirm?.textContent).toContain('Restore settings too?');
+        return confirm!;
+      });
+    };
+
+    const confirm = await restorePasted(
+      backup({
+        libraryView: 'list',
+        appearance: JSON.stringify({ mode: 'dark', fontSize: 99 }),
+        libraryShelf: 'library:3',
+        lastOpenBook: 'injected',
+        apiKey: 'stolen',
+        uiMode: 'neon',
+      }),
+    );
+    const groups = [...confirm.querySelectorAll('[data-purpose="settings-restore-groups"] li')].map(
+      (item) => item.textContent?.trim(),
+    );
+    expect(groups).toEqual([
+      'Reading appearance: reading mode, font, size, spacing, margins, page turns, clock, orientation, and footer',
+      'Library view, sort, and filters',
+    ]);
+    expect(confirm.textContent).toContain('different server');
+    expect(confirm.textContent).toContain('3 unknown or invalid settings');
+    findButton(confirm, 'Restore settings')?.click();
+    await vi.waitFor(() => expect(dialog.textContent).toContain('Settings restored.'));
+
+    const prefs = await getPreferences([
+      'libraryView',
+      'appearance',
+      'libraryShelf',
+      'lastOpenBook',
+      'apiKey',
+    ]);
+    expect(prefs.get('libraryView')).toBe('list');
+    expect(JSON.parse(prefs.get('appearance')!)).toMatchObject({ mode: 'dark', fontSize: 34 });
+    expect(prefs.has('libraryShelf')).toBe(false);
+    expect(prefs.get('lastOpenBook')).toBe('keep-me');
+    expect(prefs.has('apiKey')).toBe(false);
+
+    // Skipping leaves current settings alone.
+    const second = await restorePasted(backup({ libraryView: 'grid' }));
+    findButton(second, 'Skip settings')?.click();
+    await flushUi();
+    await vi.waitFor(() => expect(document.querySelector('[role="alertdialog"]')).toBeNull());
+    expect((await getPreferences(['libraryView'])).get('libraryView')).toBe('list');
   });
 
   it('restores pasted v3 JSON across rotated server IDs, refreshes retained offline books immediately, and offers Export backup first on Delete server', async () => {
@@ -1132,7 +1275,7 @@ describe('Library Settings reading notes backup and native export', () => {
         };
       }>;
     };
-    expect(exportedPayload.version).toBe(4);
+    expect(exportedPayload.version).toBe(5);
     expect(exportedPayload.books).toHaveLength(1);
     expect(exportedPayload.books[0]).toMatchObject({
       bookId: omnibusPart1.id,
@@ -1426,9 +1569,7 @@ describe('Library Settings reading notes backup and native export', () => {
 
     resolvePendingRead!(storedNotes);
     await vi.waitFor(() => {
-      expect(statusRegion?.textContent).toContain(
-        'Saved reading notes JSON backup as turnleaf-notes.json.',
-      );
+      expect(statusRegion?.textContent).toContain('Saved JSON backup as turnleaf-notes.json.');
       expect(document.activeElement).toBe(exportJsonBtn);
     });
     expect(backupSection.querySelector('p[role="status"]')).toBe(statusRegion);
@@ -1451,7 +1592,7 @@ describe('Library Settings reading notes backup and native export', () => {
     copyJsonBtn.focus();
     copyJsonBtn.click();
     await vi.waitFor(() => {
-      expect(statusRegion?.textContent).toContain('Reading notes JSON copied to clipboard.');
+      expect(statusRegion?.textContent).toContain('JSON backup copied to clipboard.');
       expect(document.activeElement).toBe(copyJsonBtn);
     });
     expect(alertRegion?.textContent?.trim()).toBe('');
@@ -2138,5 +2279,179 @@ describe('Library Settings reading notes backup and native export', () => {
     expect(
       JSON.parse(restoredPrefs.get(bookmarksPreferenceKey(persistedOnlyBook.id)) ?? '[]'),
     ).toEqual([expect.objectContaining({ id: 'bm-dispossessed-1', label: 'Anarres' })]);
+  });
+  it('skips shelf and catalog filters from a different server that has the same Kavita account name and id', async () => {
+    const actualDb = await vi.importActual<typeof DatabaseModule>('../database/database');
+    spyGetPreferences.mockImplementation(actualDb.getPreferences);
+    spyGetPreferencesByPrefix.mockImplementation(actualDb.getPreferencesByPrefix);
+    spyGetBooks.mockImplementation(actualDb.getBooks);
+    spyGetBookNoteMetadata.mockImplementation(actualDb.getBookNoteMetadata);
+    const server = makeServer('primary');
+    await saveServer(server);
+    const libraries = [{ id: 1, name: 'Books', type: 1 }];
+    // The first Kavita account is user 1; "admin" is the usual name on every install.
+    await setPreference(
+      SERVER_IDENTITY_BINDING_PREFERENCE_KEY,
+      serializeServerIdentityBinding({
+        serverId: server.id,
+        accountKey: '1:admin',
+        libraryFingerprint: createLibraryFingerprint(libraries),
+        libraries,
+        verifiedAt: '2026-11-05T08:00:00.000Z',
+      }),
+    );
+
+    // Exported from a different Kavita install (other host, other catalog).
+    const otherServerBinding = await createReadingNotesServerBinding(
+      'https://friends-kavita.example.net',
+      { accountKey: '1:admin', libraryFingerprint: '9:comics:comic' },
+    );
+    const payload = serializeReadingNotesBackup([], otherServerBinding, undefined, {
+      libraryView: 'list',
+      libraryShelf: 'reading-list:42',
+      libraryAuthor: 'Someone Only On The Other Server',
+    });
+
+    const dialog = await openSettingsDialog(server);
+    findButton(dialog, 'Paste JSON backup')?.click();
+    await flushUi();
+    const textarea = dialog.querySelector<HTMLTextAreaElement>('textarea')!;
+    textarea.value = payload;
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    await flushUi();
+    findButton(dialog, 'Restore pasted JSON')?.click();
+    const confirm = await vi.waitFor(() => {
+      const element = document.querySelector<HTMLElement>('[role="alertdialog"]');
+      expect(element?.textContent).toContain('Restore settings too?');
+      return element!;
+    });
+
+    // Catalog-scoped settings must only be restored into the same server.
+    expect(confirm.textContent).toContain('different server');
+    findButton(confirm, 'Restore settings')?.click();
+    await vi.waitFor(() => expect(dialog.textContent).toContain('Settings restored.'));
+    const prefs = await getPreferences(['libraryShelf', 'libraryAuthor']);
+    expect(prefs.get('libraryShelf')).toBeUndefined();
+    expect(prefs.get('libraryAuthor')).toBeUndefined();
+  });
+  it('drops a restored shelf and author filter that no longer exist in the library', async () => {
+    const actualDb = await vi.importActual<typeof DatabaseModule>('../database/database');
+    spyGetPreferences.mockImplementation(actualDb.getPreferences);
+    spyGetPreferencesByPrefix.mockImplementation(actualDb.getPreferencesByPrefix);
+    spyGetBooks.mockImplementation(actualDb.getBooks);
+    spyGetBookNoteMetadata.mockImplementation(actualDb.getBookNoteMetadata);
+    const server = makeServer('primary');
+    await saveServer(server);
+    const book = makeBook('primary');
+    await reconcileBooks(server.id, [book]);
+
+    // Same server (no account binding: URL fingerprint), exported when a reading list
+    // and an author filter existed that have since been removed.
+    const binding = await createReadingNotesServerBinding(server.baseUrl);
+    const payload = serializeReadingNotesBackup([], binding, undefined, {
+      libraryShelf: 'reading-list:999',
+      libraryAuthor: 'Removed Author',
+    });
+
+    const dialog = await openSettingsDialog(server);
+    await vi.waitFor(() => {
+      expect(target.querySelector(`article[data-book-id="${book.id}"]`)).not.toBeNull();
+    });
+    findButton(dialog, 'Paste JSON backup')?.click();
+    await flushUi();
+    const textarea = dialog.querySelector<HTMLTextAreaElement>('textarea')!;
+    textarea.value = payload;
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    await flushUi();
+    findButton(dialog, 'Restore pasted JSON')?.click();
+    const confirm = await vi.waitFor(() => {
+      const element = document.querySelector<HTMLElement>('[role="alertdialog"]');
+      expect(element?.textContent).toContain('Restore settings too?');
+      return element!;
+    });
+    expect(confirm.textContent).not.toContain('different server');
+    findButton(confirm, 'Restore settings')?.click();
+    await vi.waitFor(() => expect(dialog.textContent).toContain('Settings restored.'));
+    await flushUi();
+
+    // At launch these stale values are dropped (clearUnavailableFacets); a restore should
+    // validate them the same way instead of hiding every book behind a shelf that is gone.
+    expect(target.querySelector(`article[data-book-id="${book.id}"]`)).not.toBeNull();
+    const prefs = await getPreferences(['libraryShelf', 'libraryAuthor']);
+    expect(prefs.get('libraryShelf')).not.toBe('reading-list:999');
+    expect(prefs.get('libraryAuthor')).not.toBe('Removed Author');
+  });
+  it("reports that nothing was restored from a settings-only backup with only another server's catalog settings", async () => {
+    const actualDb = await vi.importActual<typeof DatabaseModule>('../database/database');
+    spyGetPreferences.mockImplementation(actualDb.getPreferences);
+    spyGetPreferencesByPrefix.mockImplementation(actualDb.getPreferencesByPrefix);
+    spyGetBooks.mockImplementation(actualDb.getBooks);
+    spyGetBookNoteMetadata.mockImplementation(actualDb.getBookNoteMetadata);
+    const server = makeServer('primary');
+    await saveServer(server);
+    const otherServerBinding = await createReadingNotesServerBinding(
+      'https://other-kavita.example.net',
+    );
+    const payload = serializeReadingNotesBackup([], otherServerBinding, undefined, {
+      libraryShelf: 'reading-list:3',
+      libraryAuthor: 'Ursula K. Le Guin',
+    });
+
+    const dialog = await openSettingsDialog(server);
+    findButton(dialog, 'Paste JSON backup')?.click();
+    await flushUi();
+    const textarea = dialog.querySelector<HTMLTextAreaElement>('textarea')!;
+    textarea.value = payload;
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    await flushUi();
+    const restoreButton = findButton(dialog, 'Restore pasted JSON')!;
+    restoreButton.click();
+    await vi.waitFor(() => expect(restoreButton.disabled).toBe(false));
+    await flushUi();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    // Nothing was restored (the file only had settings for another server's catalog), so the
+    // reader must be told why, the way an empty backup reports "did not contain any ...".
+    expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+    const status = [...dialog.querySelectorAll('[role="status"], [role="alert"]')]
+      .map((element) => element.textContent?.trim() ?? '')
+      .join(' ')
+      .trim();
+    expect(status).not.toBe('');
+  });
+  it('uses the singular skipped-settings note for one skipped setting', async () => {
+    const actualDb = await vi.importActual<typeof DatabaseModule>('../database/database');
+    spyGetPreferences.mockImplementation(actualDb.getPreferences);
+    spyGetPreferencesByPrefix.mockImplementation(actualDb.getPreferencesByPrefix);
+    spyGetBooks.mockImplementation(actualDb.getBooks);
+    spyGetBookNoteMetadata.mockImplementation(actualDb.getBookNoteMetadata);
+    const server = makeServer('primary');
+    await saveServer(server);
+    const binding = await createReadingNotesServerBinding(server.baseUrl);
+    const payload = JSON.stringify({
+      format: 'turnleaf-reading-notes',
+      version: 5,
+      ...binding,
+      exportedAt: '2026-12-12T00:00:00.000Z',
+      books: [],
+      settings: { libraryView: 'list', uiMode: 'neon' },
+    });
+
+    const dialog = await openSettingsDialog(server);
+    findButton(dialog, 'Paste JSON backup')?.click();
+    await flushUi();
+    const textarea = dialog.querySelector<HTMLTextAreaElement>('textarea')!;
+    textarea.value = payload;
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    await flushUi();
+    findButton(dialog, 'Restore pasted JSON')?.click();
+    const confirm = await vi.waitFor(() => {
+      const element = document.querySelector<HTMLElement>('[role="alertdialog"]');
+      expect(element?.textContent).toContain('Restore settings too?');
+      return element!;
+    });
+    // The app uses separate "...One" messages for a count of 1 (e.g. library.activeFiltersCountOne).
+    expect(confirm.textContent).toContain('1 unknown or invalid setting');
+    expect(confirm.textContent).not.toContain('1 unknown or invalid settings');
   });
 });

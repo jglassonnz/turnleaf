@@ -589,9 +589,9 @@ export const en = {
   'settings.error.deleteServerGeneric':
     'Could not remove the server safely. The connection was left in place; retry Delete server.',
 
-  'settings.notesBackupTitle': 'Reading notes & progress backup',
+  'settings.notesBackupTitle': 'Backup: notes, progress & settings',
   'settings.notesBackupDescription':
-    'Save bookmarks, highlights, notes, and local reading positions to a JSON backup, or export notes as Markdown.',
+    'Save bookmarks, highlights, notes, local reading positions, and your settings (themes, reading appearance, library view, sync, dictionary options, reading speed) to a JSON backup, or export notes as Markdown. API keys and downloaded data are never included.',
 
   // Reader shell, toolbar & navigation
   'reader.openingBook': 'Opening book...',
@@ -974,21 +974,44 @@ export const en = {
   'notesBackup.restoreJsonBackup': 'Restore JSON backup',
   'notesBackup.pasteJsonBackup': 'Paste JSON backup',
   'notesBackup.hidePasteRestore': 'Hide JSON paste restore',
-  'notesBackup.pasteJsonLabel': 'Paste Turnleaf reading notes JSON',
+  'notesBackup.pasteJsonLabel': 'Paste a Turnleaf JSON backup',
   'notesBackup.pasteJsonHint':
     'Paste a version 2 or 3 Turnleaf backup JSON object exported from this Kavita server (includes serverFingerprint and books).',
   'notesBackup.restorePastedJson': 'Restore pasted JSON',
   'notesBackup.exportedReadingNotes': 'Exported reading notes',
   'notesBackup.selectAll': 'Select all',
-  'notesBackup.copied': 'Reading notes JSON copied to clipboard.',
+  'notesBackup.copied': 'JSON backup copied to clipboard.',
   'notesBackup.markdownCopied': 'Reading notes Markdown copied to clipboard.',
-  'notesBackup.downloaded': 'Downloaded reading notes JSON backup.',
+  'notesBackup.downloaded': 'Downloaded JSON backup.',
   'notesBackup.downloadedMarkdown': 'Downloaded reading notes Markdown.',
-  'notesBackup.savedJson': 'Saved reading notes JSON backup as {filename}.',
+  'notesBackup.savedJson': 'Saved JSON backup as {filename}.',
   'notesBackup.savedMarkdown': 'Saved reading notes Markdown as {filename}.',
   'notesBackup.copyFallback':
     'Clipboard is unavailable. Select and copy the text from the field below.',
   'notesBackup.emptyLibrary': 'No saved bookmarks or highlights to export yet.',
+  'settingsBackup.confirmTitle': 'Restore settings too?',
+  'settingsBackup.confirmBody':
+    'This backup includes settings. Restoring them replaces your current choices for:',
+  'settingsBackup.restoreAction': 'Restore settings',
+  'settingsBackup.skipAction': 'Skip settings',
+  'settingsBackup.restored': 'Settings restored.',
+  'settingsBackup.otherServerNote':
+    'Shelf and catalog filters are skipped because this backup comes from a different server.',
+  'settingsBackup.skippedNote': '{count} unknown or invalid settings in the file will be ignored.',
+  'settingsBackup.skippedNoteOne':
+    '{count} unknown or invalid setting in the file will be ignored.',
+  'settingsBackup.otherServerNothingRestored':
+    'Nothing was restored: the only settings in this backup are shelf and catalog filters, which are skipped because it comes from a different server.',
+  'settingsBackup.group.theme': 'App theme and light/dark mode (including e-ink)',
+  'settingsBackup.group.language': 'Language',
+  'settingsBackup.group.appearance':
+    'Reading appearance: reading mode, font, size, spacing, margins, page turns, clock, orientation, and footer',
+  'settingsBackup.group.library': 'Library view, sort, and filters',
+  'settingsBackup.group.libraryServer': 'Library shelf and catalog filters',
+  'settingsBackup.group.sync': 'Sync and reopen-on-launch options',
+  'settingsBackup.group.dictionary': 'Dictionary options (not the downloaded dictionary)',
+  'settingsBackup.group.readingSpeed': 'Learned reading speed',
+  'notesBackup.error.invalidSettings': "The backup's settings section is not valid.",
   'notesBackup.emptyBackup': 'The backup file did not contain any bookmarks or highlights.',
   'notesBackup.restoredOne': 'Restored bookmarks and notes for {count} book.',
   'notesBackup.restoredOther': 'Restored bookmarks and notes for {count} books.',

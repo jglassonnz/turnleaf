@@ -1,9 +1,9 @@
 import type { PartialMessages } from './en';
 
 export const hi: PartialMessages = {
-  'settings.notesBackupTitle': 'पठन नोट्स और प्रगति का बैकअप',
+  'settings.notesBackupTitle': 'बैकअप: नोट्स, प्रगति और सेटिंग',
   'settings.notesBackupDescription':
-    'बुकमार्क, हाइलाइट, नोट्स और स्थानीय पठन स्थितियों को JSON बैकअप में सहेजें, या नोट्स को Markdown के रूप में निर्यात करें।',
+    'बुकमार्क, हाइलाइट, नोट्स, स्थानीय पठन स्थिति और आपकी सेटिंग (थीम, पठन रूप, लाइब्रेरी दृश्य, सिंक, शब्दकोश विकल्प, पठन गति) को JSON बैकअप में सहेजें, या नोट्स को Markdown के रूप में निर्यात करें। API कुंजियाँ और डाउनलोड किया गया डेटा कभी शामिल नहीं होता।',
   'notesBackup.exportJsonBackup': 'JSON बैकअप निर्यात करें',
   'notesBackup.exportMarkdown': 'Markdown निर्यात करें',
   'notesBackup.exportBackupFirst': 'पहले बैकअप निर्यात करें',
@@ -13,20 +13,42 @@ export const hi: PartialMessages = {
   'notesBackup.restoreJsonBackup': 'JSON बैकअप पुनर्स्थापित करें',
   'notesBackup.pasteJsonBackup': 'JSON बैकअप पेस्ट करें',
   'notesBackup.hidePasteRestore': 'पेस्ट किए गए JSON की पुनर्स्थापना छिपाएँ',
-  'notesBackup.pasteJsonLabel': 'Turnleaf पठन नोट्स JSON पेस्ट करें',
+  'notesBackup.pasteJsonLabel': 'Turnleaf JSON बैकअप पेस्ट करें',
   'notesBackup.pasteJsonHint':
     'इस Kavita सर्वर से निर्यात किया गया संस्करण 2 या 3 Turnleaf बैकअप JSON ऑब्जेक्ट पेस्ट करें (जिसमें serverFingerprint और books शामिल हों)।',
   'notesBackup.restorePastedJson': 'पेस्ट किया गया JSON पुनर्स्थापित करें',
   'notesBackup.exportedReadingNotes': 'निर्यात किए गए पठन नोट्स',
   'notesBackup.selectAll': 'सभी चुनें',
-  'notesBackup.copied': 'पठन नोट्स JSON क्लिपबोर्ड पर कॉपी किया गया।',
+  'notesBackup.copied': 'JSON बैकअप क्लिपबोर्ड पर कॉपी हो गया।',
   'notesBackup.markdownCopied': 'पठन नोट्स Markdown क्लिपबोर्ड पर कॉपी किया गया।',
-  'notesBackup.downloaded': 'पठन नोट्स JSON बैकअप डाउनलोड किया गया।',
+  'notesBackup.downloaded': 'JSON बैकअप डाउनलोड हो गया।',
   'notesBackup.downloadedMarkdown': 'पठन नोट्स Markdown डाउनलोड किया गया।',
-  'notesBackup.savedJson': 'पठन नोट्स JSON बैकअप {filename} के रूप में सहेजा गया।',
+  'notesBackup.savedJson': 'JSON बैकअप {filename} के रूप में सहेजा गया।',
   'notesBackup.savedMarkdown': 'पठन नोट्स Markdown {filename} के रूप में सहेजा गया।',
   'notesBackup.copyFallback': 'क्लिपबोर्ड उपलब्ध नहीं है। नीचे दिए गए फ़ील्ड का पाठ चुनें और कॉपी करें।',
   'notesBackup.emptyLibrary': 'निर्यात करने के लिए अभी कोई सहेजे गए बुकमार्क या हाइलाइट नहीं हैं।',
+  'settingsBackup.confirmTitle': 'सेटिंग भी पुनर्स्थापित करें?',
+  'settingsBackup.confirmBody':
+    'इस बैकअप में सेटिंग शामिल हैं। इन्हें पुनर्स्थापित करने पर इनके लिए आपकी मौजूदा पसंद बदल जाएगी:',
+  'settingsBackup.restoreAction': 'सेटिंग पुनर्स्थापित करें',
+  'settingsBackup.skipAction': 'सेटिंग छोड़ें',
+  'settingsBackup.restored': 'सेटिंग पुनर्स्थापित हो गईं।',
+  'settingsBackup.otherServerNote':
+    'शेल्फ़ और कैटलॉग फ़िल्टर छोड़े जाते हैं क्योंकि यह बैकअप किसी अन्य सर्वर का है।',
+  'settingsBackup.skippedNote': 'फ़ाइल की {count} अज्ञात या अमान्य सेटिंग अनदेखी की जाएँगी।',
+  'settingsBackup.skippedNoteOne': 'फ़ाइल की {count} अज्ञात या अमान्य सेटिंग अनदेखी की जाएगी।',
+  'settingsBackup.otherServerNothingRestored':
+    'कुछ भी पुनर्स्थापित नहीं हुआ: इस बैकअप में केवल शेल्फ़ और कैटलॉग फ़िल्टर हैं, जो छोड़ दिए जाते हैं क्योंकि यह बैकअप किसी अन्य सर्वर का है।',
+  'settingsBackup.group.theme': 'ऐप थीम और लाइट/डार्क मोड (ई-इंक सहित)',
+  'settingsBackup.group.language': 'भाषा',
+  'settingsBackup.group.appearance':
+    'पठन रूप: पठन मोड, फ़ॉन्ट, आकार, रिक्ति, मार्जिन, पेज पलटना, घड़ी, ओरिएंटेशन और फ़ुटर',
+  'settingsBackup.group.library': 'लाइब्रेरी दृश्य, क्रम और फ़िल्टर',
+  'settingsBackup.group.libraryServer': 'लाइब्रेरी शेल्फ़ और कैटलॉग फ़िल्टर',
+  'settingsBackup.group.sync': 'सिंक और शुरू होने पर फिर खोलने के विकल्प',
+  'settingsBackup.group.dictionary': 'शब्दकोश विकल्प (डाउनलोड किया गया शब्दकोश नहीं)',
+  'settingsBackup.group.readingSpeed': 'सीखी गई पठन गति',
+  'notesBackup.error.invalidSettings': 'बैकअप का सेटिंग अनुभाग मान्य नहीं है।',
   'notesBackup.emptyBackup': 'बैकअप फ़ाइल में कोई बुकमार्क या हाइलाइट नहीं था।',
   'notesBackup.restoredOne': '{count} पुस्तक के बुकमार्क और नोट्स पुनर्स्थापित किए गए।',
   'notesBackup.restoredOther': '{count} पुस्तकों के बुकमार्क और नोट्स पुनर्स्थापित किए गए।',

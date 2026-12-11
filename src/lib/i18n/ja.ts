@@ -1,9 +1,9 @@
 import type { PartialMessages } from './en';
 
 export const ja: PartialMessages = {
-  'settings.notesBackupTitle': '読書メモと進捗のバックアップ',
+  'settings.notesBackupTitle': 'バックアップ: メモ、進捗、設定',
   'settings.notesBackupDescription':
-    'ブックマーク、ハイライト、メモ、ローカルの読書位置を JSON バックアップに保存するか、メモを Markdown としてエクスポートします。',
+    'しおり、ハイライト、メモ、端末の読書位置、および設定（テーマ、読書の表示、ライブラリの表示、同期、辞書のオプション、読書速度）を JSON バックアップに保存するか、メモを Markdown で書き出します。API キーとダウンロードしたデータは含まれません。',
   'notesBackup.exportJsonBackup': 'JSON バックアップをエクスポート',
   'notesBackup.exportMarkdown': 'Markdown をエクスポート',
   'notesBackup.exportBackupFirst': '先にバックアップをエクスポート',
@@ -13,21 +13,43 @@ export const ja: PartialMessages = {
   'notesBackup.restoreJsonBackup': 'JSON バックアップを復元',
   'notesBackup.pasteJsonBackup': 'JSON バックアップを貼り付け',
   'notesBackup.hidePasteRestore': '貼り付けた JSON の復元を隠す',
-  'notesBackup.pasteJsonLabel': 'Turnleaf の読書メモ JSON を貼り付け',
+  'notesBackup.pasteJsonLabel': 'Turnleaf の JSON バックアップを貼り付け',
   'notesBackup.pasteJsonHint':
     'この Kavita サーバーからエクスポートしたバージョン 2 または 3 の Turnleaf バックアップ JSON オブジェクト（serverFingerprint と books を含む）を貼り付けてください。',
   'notesBackup.restorePastedJson': '貼り付けた JSON を復元',
   'notesBackup.exportedReadingNotes': 'エクスポートした読書メモ',
   'notesBackup.selectAll': 'すべて選択',
-  'notesBackup.copied': '読書メモの JSON をクリップボードにコピーしました。',
+  'notesBackup.copied': 'JSON バックアップをクリップボードにコピーしました。',
   'notesBackup.markdownCopied': '読書メモの Markdown をクリップボードにコピーしました。',
-  'notesBackup.downloaded': '読書メモの JSON バックアップをダウンロードしました。',
+  'notesBackup.downloaded': 'JSON バックアップをダウンロードしました。',
   'notesBackup.downloadedMarkdown': '読書メモの Markdown をダウンロードしました。',
-  'notesBackup.savedJson': '読書メモの JSON バックアップを {filename} として保存しました。',
+  'notesBackup.savedJson': 'JSON バックアップを {filename} として保存しました。',
   'notesBackup.savedMarkdown': '読書メモの Markdown を {filename} として保存しました。',
   'notesBackup.copyFallback':
     'クリップボードを利用できません。下の欄のテキストを選択してコピーしてください。',
   'notesBackup.emptyLibrary': 'エクスポートできる保存済みのブックマークやハイライトはありません。',
+  'settingsBackup.confirmTitle': '設定も復元しますか？',
+  'settingsBackup.confirmBody':
+    'このバックアップには設定が含まれています。復元すると次の現在の設定が置き換わります:',
+  'settingsBackup.restoreAction': '設定を復元',
+  'settingsBackup.skipAction': '設定をスキップ',
+  'settingsBackup.restored': '設定を復元しました。',
+  'settingsBackup.otherServerNote':
+    'このバックアップは別のサーバーのものなので、棚とカタログのフィルターはスキップされます。',
+  'settingsBackup.skippedNote': 'ファイル内の不明または無効な設定 {count} 件は無視されます。',
+  'settingsBackup.skippedNoteOne': 'ファイル内の不明または無効な設定 {count} 件は無視されます。',
+  'settingsBackup.otherServerNothingRestored':
+    '何も復元されませんでした。このバックアップの設定は棚とカタログのフィルターだけで、別のサーバーのものなのでスキップされます。',
+  'settingsBackup.group.theme': 'アプリのテーマとライト/ダークモード（E Ink を含む）',
+  'settingsBackup.group.language': '言語',
+  'settingsBackup.group.appearance':
+    '読書の表示: 読書モード、フォント、サイズ、間隔、余白、ページめくり、時計、向き、フッター',
+  'settingsBackup.group.library': 'ライブラリの表示、並べ替え、フィルター',
+  'settingsBackup.group.libraryServer': 'ライブラリの棚とカタログのフィルター',
+  'settingsBackup.group.sync': '同期と起動時に再度開くオプション',
+  'settingsBackup.group.dictionary': '辞書のオプション（ダウンロードした辞書は含みません）',
+  'settingsBackup.group.readingSpeed': '学習した読書速度',
+  'notesBackup.error.invalidSettings': 'バックアップの設定セクションが無効です。',
   'notesBackup.emptyBackup': 'バックアップファイルにブックマークやハイライトがありませんでした。',
   'notesBackup.restoredOne': '{count} 冊のブックマークとメモを復元しました。',
   'notesBackup.restoredOther': '{count} 冊のブックマークとメモを復元しました。',

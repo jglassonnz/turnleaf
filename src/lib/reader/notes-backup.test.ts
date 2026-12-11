@@ -948,8 +948,8 @@ describe('reading notes backup', () => {
     }
   });
 
-  it('uses NOTES_BACKUP_VERSION = 4 while parsing v2, v3, and v4 backups including readingState-only entries', () => {
-    expect(NOTES_BACKUP_VERSION).toBe(4);
+  it('uses NOTES_BACKUP_VERSION = 5 while parsing v2, v3, and v4 backups including readingState-only entries', () => {
+    expect(NOTES_BACKUP_VERSION).toBe(5);
 
     const v3Json = JSON.stringify({
       format: 'turnleaf-reading-notes',
@@ -1016,7 +1016,7 @@ describe('reading notes backup', () => {
 
     const serialized = serializeReadingNotesBackup(collected, 'a'.repeat(64));
     const parsed = parseReadingNotesBackup(serialized);
-    expect(parsed.version).toBe(4);
+    expect(parsed.version).toBe(5);
     expect(parsed.books).toHaveLength(1);
     expect(parsed.books[0]?.readingState?.percentage).toBe(0.68);
     expect(parsed.books[0]?.fileName).toBe('Omnibus Box - Part 1.epub');

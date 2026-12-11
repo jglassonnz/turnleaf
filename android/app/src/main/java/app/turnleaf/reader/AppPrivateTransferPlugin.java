@@ -983,7 +983,7 @@ public class AppPrivateTransferPlugin extends Plugin {
 
     enum ExportDocumentFormat {
         MARKDOWN("text/markdown", ".md", "notes", new String[] { ".markdown", ".md" }),
-        JSON("application/json", ".json", "turnleaf-notes-backup", new String[] { ".json" }),
+        JSON("application/json", ".json", "turnleaf-backup", new String[] { ".json" }),
         TEXT("text/plain", ".txt", "diagnostics", new String[] { ".text", ".txt" });
 
         final String mimeType;

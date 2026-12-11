@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat(library): include settings in the JSON backup and restore them after a preview
 - feat(library): reopen the last book on launch if the app closed mid-book
 - feat(reader): show time left in the chapter and book from a learned reading speed
 - feat(reader): lock the screen orientation while reading on Android

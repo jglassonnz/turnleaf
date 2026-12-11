@@ -412,7 +412,7 @@ public final class TurnleafIOSNoteExportPlugin: CAPPlugin, CAPBridgedPlugin {
         var defaultStem: String {
             switch self {
             case .markdown: return "book-notes"
-            case .json: return "turnleaf-notes-backup"
+            case .json: return "turnleaf-backup"
             }
         }
     }

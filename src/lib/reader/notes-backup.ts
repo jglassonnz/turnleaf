@@ -1,3 +1,4 @@
+import { parseSettingsBackup, type SettingsBackup } from '../backup/settings-backup';
 import { t } from '../i18n/index.svelte';
 import {
   extractNormalizedWorkIsbn,
@@ -90,12 +91,16 @@ export interface ReadingNotesBookBackup {
 
 export interface ReadingNotesBackup {
   format: 'turnleaf-reading-notes';
-  version: 2 | 3 | 4;
+  version: 2 | 3 | 4 | 5;
   serverFingerprint: string;
   accountFingerprint?: string;
   originFingerprint?: string;
   exportedAt: string;
   books: ReadingNotesBookBackup[];
+  /** v5+: whitelisted user settings (see backup/settings-backup.ts). */
+  settings?: SettingsBackup;
+  /** Settings keys in the file that were unknown or invalid and are skipped. */
+  skippedSettings?: string[];
 }
 
 export interface ReadingNotesServerBinding {
@@ -444,6 +449,7 @@ export function serializeReadingNotesBackup(
   books: readonly ReadingNotesBookBackup[],
   serverFingerprintOrBinding: string | ReadingNotesServerBinding,
   exportedAt = new Date().toISOString(),
+  settings?: SettingsBackup,
 ): string {
   const binding: ReadingNotesServerBinding =
     typeof serverFingerprintOrBinding === 'string'
@@ -473,6 +479,7 @@ export function serializeReadingNotesBackup(
     ...(binding.originFingerprint ? { originFingerprint: binding.originFingerprint } : {}),
     exportedAt,
     books: [...books],
+    ...(settings && Object.keys(settings).length > 0 ? { settings: { ...settings } } : {}),
   };
   const serialized = `${JSON.stringify(payload, null, 2)}\n`;
   if (serialized.length > MAX_BACKUP_CHARACTERS) {
@@ -496,7 +503,10 @@ export function parseReadingNotesBackup(raw: string): ReadingNotesBackup {
   const root = parsed as Record<string, unknown>;
   if (
     root.format !== 'turnleaf-reading-notes' ||
-    (root.version !== 2 && root.version !== 3 && root.version !== NOTES_BACKUP_VERSION)
+    (root.version !== 2 &&
+      root.version !== 3 &&
+      root.version !== 4 &&
+      root.version !== NOTES_BACKUP_VERSION)
   ) {
     throw new Error(t('notesBackup.error.unsupportedFormat'));
   }
@@ -524,6 +534,12 @@ export function parseReadingNotesBackup(raw: string): ReadingNotesBackup {
   }
 
   if (!Array.isArray(root.books)) throw new Error(t('notesBackup.error.missingBooks'));
+  let parsedSettings: ReturnType<typeof parseSettingsBackup>;
+  try {
+    parsedSettings = root.version >= 5 ? parseSettingsBackup(root.settings) : null;
+  } catch {
+    throw new Error(t('notesBackup.error.invalidSettings'));
+  }
   if (root.books.length > MAX_BACKUP_BOOKS) throw new Error(t('notesBackup.error.tooManyBooks'));
 
   const byId = new Map<string, ReadingNotesBookBackup>();
@@ -597,6 +613,12 @@ export function parseReadingNotesBackup(raw: string): ReadingNotesBackup {
         ? root.exportedAt
         : new Date().toISOString(),
     books: [...byId.values()],
+    ...(parsedSettings && Object.keys(parsedSettings.settings).length > 0
+      ? { settings: parsedSettings.settings }
+      : {}),
+    ...(parsedSettings && parsedSettings.skipped.length > 0
+      ? { skippedSettings: parsedSettings.skipped }
+      : {}),
   };
 }
 
@@ -1347,6 +1369,41 @@ export async function isCompatibleReadingNotesBackupServer(
   return backupCandidates.some((candidate) => acceptable.has(candidate));
 }
 
+/**
+ * Whether server-scoped settings in a backup (the shelf and catalog filters) belong to this
+ * server. Stricter than notes compatibility, which also accepts a matching Kavita account
+ * alone: account keys such as "1:admin" repeat across installs, so the server origin must
+ * match too, and so must the account when both the backup and this server have one.
+ */
+export async function isSameSettingsBackupServer(
+  backup: Pick<
+    ReadingNotesBackup,
+    'serverFingerprint' | 'accountFingerprint' | 'originFingerprint'
+  >,
+  baseUrl: string,
+  identity?: { accountKey?: string | null | undefined },
+): Promise<boolean> {
+  const { normalizedUrl, normalizedOrigin } = normalizeServerUrls(baseUrl);
+  if (backup.originFingerprint) {
+    if (backup.originFingerprint !== (await sha256Hex(`origin\0${normalizedOrigin}`))) {
+      return false;
+    }
+  } else {
+    // Older bindings without an origin: only a URL-based fingerprint identifies the server.
+    if (backup.accountFingerprint) return false;
+    const urlHashes = new Set([
+      await sha256Hex(`url\0${normalizedUrl}`),
+      await sha256Hex(`url\0${normalizedOrigin}`),
+    ]);
+    if (!urlHashes.has(backup.serverFingerprint)) return false;
+  }
+  const accountKey = identity?.accountKey?.trim() ?? '';
+  if (backup.accountFingerprint && accountKey) {
+    return backup.accountFingerprint === (await sha256Hex(`account\0${accountKey}`));
+  }
+  return true;
+}
+
 export function isStrictlyNewerTimestamp(candidate: string, baseline: string): boolean {
   const candidateTime = Date.parse(candidate);
   const baselineTime = Date.parse(baseline);
@@ -1717,7 +1774,11 @@ export function createNotesExportFileName(
   extension: 'json' | 'md',
   now: Date = new Date(),
 ): string {
-  return `turnleaf-reading-notes-${now.toISOString().slice(0, 10)}.${extension}`;
+  const date = now.toISOString().slice(0, 10);
+  // The JSON backup now carries settings too; Markdown stays a notes export.
+  return extension === 'json'
+    ? `turnleaf-backup-${date}.json`
+    : `turnleaf-reading-notes-${date}.md`;
 }
 
 export function hasPotentialServerNotesBooks(

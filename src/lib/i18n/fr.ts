@@ -1,9 +1,9 @@
 import type { PartialMessages } from './en';
 
 export const fr: PartialMessages = {
-  'settings.notesBackupTitle': 'Sauvegarde des notes et de la progression',
+  'settings.notesBackupTitle': 'Sauvegarde : notes, progression et réglages',
   'settings.notesBackupDescription':
-    'Enregistrez les signets, surlignages, notes et positions de lecture locales dans une sauvegarde JSON, ou exportez les notes en Markdown.',
+    'Enregistrez signets, surlignages, notes, positions de lecture locales et vos réglages (thèmes, apparence de lecture, vue de la bibliothèque, synchronisation, options du dictionnaire, vitesse de lecture) dans une sauvegarde JSON, ou exportez les notes en Markdown. Les clés d’API et les données téléchargées ne sont jamais incluses.',
   'notesBackup.exportJsonBackup': 'Exporter la sauvegarde JSON',
   'notesBackup.exportMarkdown': 'Exporter en Markdown',
   'notesBackup.exportBackupFirst': 'Exporter la sauvegarde d’abord',
@@ -13,23 +13,45 @@ export const fr: PartialMessages = {
   'notesBackup.restoreJsonBackup': 'Restaurer la sauvegarde JSON',
   'notesBackup.pasteJsonBackup': 'Coller la sauvegarde JSON',
   'notesBackup.hidePasteRestore': 'Masquer la restauration du JSON collé',
-  'notesBackup.pasteJsonLabel': 'Coller le JSON des notes de lecture Turnleaf',
+  'notesBackup.pasteJsonLabel': 'Collez une sauvegarde JSON Turnleaf',
   'notesBackup.pasteJsonHint':
     'Collez un objet JSON de sauvegarde Turnleaf version 2 ou 3 exporté depuis ce serveur Kavita (incluant serverFingerprint et books).',
   'notesBackup.restorePastedJson': 'Restaurer le JSON collé',
   'notesBackup.exportedReadingNotes': 'Notes de lecture exportées',
   'notesBackup.selectAll': 'Tout sélectionner',
-  'notesBackup.copied': 'Le JSON des notes de lecture a été copié dans le presse-papiers.',
+  'notesBackup.copied': 'Sauvegarde JSON copiée dans le presse-papiers.',
   'notesBackup.markdownCopied':
     'Le Markdown des notes de lecture a été copié dans le presse-papiers.',
-  'notesBackup.downloaded': 'La sauvegarde JSON des notes de lecture a été téléchargée.',
+  'notesBackup.downloaded': 'Sauvegarde JSON téléchargée.',
   'notesBackup.downloadedMarkdown': 'Le Markdown des notes de lecture a été téléchargé.',
-  'notesBackup.savedJson':
-    'La sauvegarde JSON des notes de lecture a été enregistrée sous {filename}.',
+  'notesBackup.savedJson': 'Sauvegarde JSON enregistrée sous {filename}.',
   'notesBackup.savedMarkdown': 'Le Markdown des notes de lecture a été enregistré sous {filename}.',
   'notesBackup.copyFallback':
     'Le presse-papiers est indisponible. Sélectionnez et copiez le texte du champ ci-dessous.',
   'notesBackup.emptyLibrary': 'Aucun signet ni surlignage enregistré à exporter pour le moment.',
+  'settingsBackup.confirmTitle': 'Restaurer aussi les réglages ?',
+  'settingsBackup.confirmBody':
+    'Cette sauvegarde contient des réglages. Les restaurer remplace vos choix actuels pour :',
+  'settingsBackup.restoreAction': 'Restaurer les réglages',
+  'settingsBackup.skipAction': 'Ignorer les réglages',
+  'settingsBackup.restored': 'Réglages restaurés.',
+  'settingsBackup.otherServerNote':
+    'L’étagère et les filtres du catalogue sont ignorés car cette sauvegarde provient d’un autre serveur.',
+  'settingsBackup.skippedNote':
+    '{count} réglages inconnus ou non valides du fichier seront ignorés.',
+  'settingsBackup.skippedNoteOne': '{count} réglage inconnu ou non valide du fichier sera ignoré.',
+  'settingsBackup.otherServerNothingRestored':
+    'Rien n’a été restauré : cette sauvegarde ne contient que l’étagère et les filtres du catalogue, ignorés car elle provient d’un autre serveur.',
+  'settingsBackup.group.theme': 'Thème de l’app et mode clair/sombre (y compris e-ink)',
+  'settingsBackup.group.language': 'Langue',
+  'settingsBackup.group.appearance':
+    'Apparence de lecture : mode, police, taille, espacements, marges, tournage des pages, horloge, orientation et pied de page',
+  'settingsBackup.group.library': 'Vue, tri et filtres de la bibliothèque',
+  'settingsBackup.group.libraryServer': 'Étagère et filtres du catalogue',
+  'settingsBackup.group.sync': 'Options de synchronisation et de réouverture au démarrage',
+  'settingsBackup.group.dictionary': 'Options du dictionnaire (pas le dictionnaire téléchargé)',
+  'settingsBackup.group.readingSpeed': 'Vitesse de lecture apprise',
+  'notesBackup.error.invalidSettings': 'La section des réglages de la sauvegarde n’est pas valide.',
   'notesBackup.emptyBackup': 'Le fichier de sauvegarde ne contient aucun signet ni surlignage.',
   'notesBackup.restoredOne': 'Signets et notes restaurés pour {count} livre.',
   'notesBackup.restoredOther': 'Signets et notes restaurés pour {count} livres.',
