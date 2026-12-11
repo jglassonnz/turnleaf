@@ -1,4 +1,5 @@
-export type ReadingMode = 'light' | 'dark';
+export type ReadingMode = 'light' | 'sepia' | 'dark';
+export type ReadingColorScheme = 'light' | 'dark';
 export type ReaderFontFamily = 'book' | 'sans' | 'accessible' | 'dyslexic' | 'publisher';
 export type ReaderFlow = 'paginated' | 'scrolled';
 export type ReaderColumns = 'auto' | 'single' | 'two';
@@ -12,6 +13,17 @@ const READER_FONT_FAMILIES: ReadonlySet<ReaderFontFamily> = new Set([
 ]);
 
 const READER_COLUMNS: ReadonlySet<ReaderColumns> = new Set(['auto', 'single', 'two']);
+
+export const READING_MODES: readonly ReadingMode[] = ['light', 'sepia', 'dark'];
+
+export function isReadingMode(value: unknown): value is ReadingMode {
+  return typeof value === 'string' && (READING_MODES as readonly string[]).includes(value);
+}
+
+/** Sepia is a fixed warm paper palette rendered through the light-surface pipeline. */
+export function readingColorScheme(mode: ReadingMode): ReadingColorScheme {
+  return mode === 'dark' ? 'dark' : 'light';
+}
 
 export function isReaderFontFamily(value: unknown): value is ReaderFontFamily {
   return typeof value === 'string' && READER_FONT_FAMILIES.has(value as ReaderFontFamily);
@@ -120,7 +132,7 @@ export function parseAppearance(value: string): Appearance {
   }
   const parsed = raw as Record<string, unknown>;
   const rawMode = readOwnField(parsed, 'mode');
-  const mode: ReadingMode = rawMode === 'dark' ? 'dark' : 'light';
+  const mode: ReadingMode = isReadingMode(rawMode) ? rawMode : defaultAppearance.mode;
   const rawFlow = readOwnField(parsed, 'flow');
   const flow: ReaderFlow = rawFlow === 'scrolled' ? 'scrolled' : 'paginated';
   const rawColumns = readOwnField(parsed, 'columns');

@@ -671,6 +671,7 @@ export const zhHans: PartialMessages = {
   'reader.appearance.title': '阅读外观',
   'reader.appearance.closeAriaLabel': '关闭阅读外观',
   'reader.appearance.colorModeAriaLabel': '阅读色彩模式',
+  'reader.appearance.modeSepia': '棕褐色',
   'reader.appearance.font': '字体',
   'reader.appearance.fontBook': '书籍衬线',
   'reader.appearance.fontSans': '现代无衬线',

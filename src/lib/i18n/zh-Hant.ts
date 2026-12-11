@@ -643,6 +643,7 @@ export const zhHant: PartialMessages = {
   'reader.appearance.title': '閱讀外觀',
   'reader.appearance.closeAriaLabel': '關閉閱讀外觀',
   'reader.appearance.colorModeAriaLabel': '閱讀色彩模式',
+  'reader.appearance.modeSepia': '棕褐色',
   'reader.appearance.font': '字體',
   'reader.appearance.fontBook': '書籍襯線',
   'reader.appearance.fontSans': '現代無襯線',

@@ -744,6 +744,7 @@ export const ja: PartialMessages = {
   'reader.appearance.title': '読書外観',
   'reader.appearance.closeAriaLabel': '読書外観を閉じる',
   'reader.appearance.colorModeAriaLabel': '読書カラーモード',
+  'reader.appearance.modeSepia': 'セピア',
   'reader.appearance.font': 'フォント',
   'reader.appearance.fontBook': '書籍明朝・セリフ',
   'reader.appearance.fontSans': 'モダンゴシック・サンセリフ',

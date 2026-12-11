@@ -711,6 +711,7 @@ export const hi: PartialMessages = {
   'reader.appearance.title': 'पठन रूप-रंग',
   'reader.appearance.closeAriaLabel': 'पठन रूप-रंग बंद करें',
   'reader.appearance.colorModeAriaLabel': 'पठन रंग मोड',
+  'reader.appearance.modeSepia': 'सीपिया',
   'reader.appearance.font': 'फ़ॉन्ट',
   'reader.appearance.fontBook': 'बुक सेरिफ़',
   'reader.appearance.fontSans': 'आधुनिक सैंस',

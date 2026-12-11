@@ -754,6 +754,7 @@ export const pt: PartialMessages = {
   'reader.appearance.title': 'Aparência de leitura',
   'reader.appearance.closeAriaLabel': 'Fechar aparência de leitura',
   'reader.appearance.colorModeAriaLabel': 'Modo de cor de leitura',
+  'reader.appearance.modeSepia': 'Sépia',
   'reader.appearance.font': 'Fonte',
   'reader.appearance.fontBook': 'Serifa de livro',
   'reader.appearance.fontSans': 'Sans moderna',

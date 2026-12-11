@@ -25,6 +25,8 @@
     MIN_PAGE_MARGIN,
     parseAppearance,
     resolveDynamicTypeScale,
+    READING_MODES,
+    readingColorScheme,
     serializeAppearance,
     type Appearance,
     type ReadingMode,
@@ -687,6 +689,11 @@
   let tocPanelGeneration = 0;
   let chromeGeneration = 0;
   let activeBookId = untrack(() => bookId);
+
+  function readingModeLabel(mode: ReadingMode): string {
+    if (mode === 'sepia') return t('reader.appearance.modeSepia');
+    return mode === 'light' ? t('common.light') : t('common.dark');
+  }
 
   function systemBarsStyleForMode(mode: ReadingMode): SystemBarsStyle {
     return (mode === 'dark' ? 'DARK' : 'LIGHT') as SystemBarsStyle;
@@ -1365,7 +1372,7 @@
         appearance.keepAwake,
         appearance.volumeButtons && !hasOpenReaderPanel(),
         nativePageButtonsEnabled,
-        appearance.mode,
+        readingColorScheme(appearance.mode),
       );
     } catch {
       // Native reader chrome is optional; the reader itself should keep working.
@@ -1373,7 +1380,7 @@
   }
 
   async function restoreNativeReaderChrome(): Promise<void> {
-    await nativeFeatures?.restore(defaultMode);
+    await nativeFeatures?.restore(readingColorScheme(defaultMode));
   }
 
   async function listenForReaderResume(): Promise<void> {
@@ -1725,7 +1732,7 @@
     const handle = resumeHandle;
     resumeHandle = null;
     void handle?.remove();
-    void nativeFeatures?.disable(defaultMode);
+    void nativeFeatures?.disable(readingColorScheme(defaultMode));
   });
 
   function showControls(restoreToolbarFocus = document.activeElement === topRevealButton): void {
@@ -4566,7 +4573,7 @@
       session?.applyAppearance(readerAppearance());
     }
     if (patch.mode !== undefined) {
-      void nativeFeatures?.setSystemBarsStyle(appearance.mode);
+      void nativeFeatures?.setSystemBarsStyle(readingColorScheme(appearance.mode));
     }
     if (patch.keepAwake !== undefined) {
       void nativeFeatures?.setKeepAwake(patch.keepAwake);
@@ -8166,7 +8173,7 @@
   data-direction={activeDirection}
   data-axis={activeAxis}
   data-search-docked={searchMatchBarVisible ? 'true' : undefined}
-  style:color-scheme={appearance.mode}
+  style:color-scheme={readingColorScheme(appearance.mode)}
   style:--reader-font-size={`${readerFontSize}px`}
   style:--reader-margin={`${appearance.margin}px`}
   aria-describedby={hasOpenReaderPanel() ? undefined : 'reader-keyboard-help'}
@@ -8791,7 +8798,7 @@
               role="group"
               aria-label={t('reader.appearance.colorModeAriaLabel')}
             >
-              {#each ['light', 'dark'] as mode (mode)}
+              {#each READING_MODES as mode (mode)}
                 <button
                   class:active-mode={appearance.mode === mode}
                   class="btn btn-multiline capitalize {appearance.mode === mode
@@ -8799,9 +8806,9 @@
                     : 'preset-tonal-surface preset-outlined-surface-300-700'}"
                   type="button"
                   aria-pressed={appearance.mode === mode}
-                  onclick={() => updateAppearance({ mode: mode as ReadingMode })}
+                  onclick={() => updateAppearance({ mode })}
                 >
-                  {mode === 'light' ? t('common.light') : t('common.dark')}
+                  {readingModeLabel(mode)}
                 </button>
               {/each}
             </div>
@@ -10816,6 +10823,14 @@
   .reader-viewport :global(iframe) {
     display: block;
     border: 0 !important;
+  }
+
+  /* Mirrors SEPIA_READER_TOKENS in src/lib/reader/color-contrast.ts. */
+  .reader-shell[data-mode='sepia'] {
+    --reader-background: #fbf0dc;
+    --reader-text: #5b4636;
+    --reader-bar-bg: #fbf0dc;
+    --reader-bar-text: #5b4636;
   }
 
   .reader-shell[data-mode='dark'] {

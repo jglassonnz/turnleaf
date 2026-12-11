@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat(reader): add sepia reading mode
 - feat(library): show reading list neighbors in Book actions
 
 ## 0.12.0
