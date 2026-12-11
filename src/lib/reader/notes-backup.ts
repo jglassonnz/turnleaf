@@ -81,6 +81,7 @@ export const PORTABLE_APP_PREFERENCE_KEYS = [
   'libraryHideCompleted',
   'dictionarySettings',
   'readingSpeed',
+  'reopenLastBook',
 ] as const;
 
 export type PortableAppPreferenceKey = (typeof PORTABLE_APP_PREFERENCE_KEYS)[number];
@@ -597,6 +598,8 @@ function normalizePortableAppPreference(
       return serializeReadingSpeed(
         parseReadingSpeed(typeof value === 'string' ? value : JSON.stringify(value ?? null)),
       );
+    case 'reopenLastBook':
+      return normalizePortableBooleanString(value, true);
   }
 }
 
@@ -683,6 +686,11 @@ export function collectBackupPreferences(
     readingSpeed: normalizePortableAppPreference(
       'readingSpeed',
       readAppValue('readingSpeed'),
+      resolvedShelf,
+    ),
+    reopenLastBook: normalizePortableAppPreference(
+      'reopenLastBook',
+      readAppValue('reopenLastBook'),
       resolvedShelf,
     ),
   };
