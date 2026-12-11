@@ -12,6 +12,7 @@ import {
   MAX_CSS_TOKEN_BUDGET,
   MAX_STYLESHEET_IMPORT_COUNT,
   MAX_STYLESHEET_IMPORT_DEPTH,
+  parseExternalLinkUrl,
   ReaderSession,
   registerEpubSpineSanitizer,
   sanitizeCss,
@@ -279,6 +280,32 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it('accepts only absolute credential-free http(s) URLs as external book links', () => {
+  expect(parseExternalLinkUrl('HTTPS://Example.org/a b')).toBeNull();
+  expect(parseExternalLinkUrl(' https://Example.org/path?q=1#frag ')).toBe(
+    'https://example.org/path?q=1#frag',
+  );
+  expect(parseExternalLinkUrl('http://example.org')).toBe('http://example.org/');
+  for (const rejected of [
+    null,
+    '',
+    'javascript:alert(1)',
+    'java%73cript:alert(1)',
+    'data:text/html,hi',
+    'file:///etc/passwd',
+    'mailto:someone@example.org',
+    '//example.org/scheme-relative',
+    '/absolute/path',
+    'chapter-2.xhtml#note',
+    'https://user:secret@example.org/',
+    'https://example.org/\u0000',
+    'https:\\\\example.org',
+    `https://example.org/${'a'.repeat(2048)}`,
+  ]) {
+    expect(parseExternalLinkUrl(rejected), String(rejected)).toBeNull();
+  }
+});
+
 it('keeps local EPUB content while removing network and executable references', async () => {
   const document = new DOMParser().parseFromString(fixture, 'application/xhtml+xml');
 
@@ -297,6 +324,17 @@ it('keeps local EPUB content while removing network and executable references', 
   expect(document.querySelector('#scheme-relative')?.getAttribute('href')).toBeNull();
   expect(document.querySelector('#file')?.getAttribute('href')).toBeNull();
   expect(document.querySelector('#malformed')?.getAttribute('href')).toBeNull();
+  // Absolute http(s) links lose href but keep an inert, validated URL for the explicit
+  // "open in browser" confirmation; every other external scheme stays fully stripped.
+  const remote = document.querySelector('#remote');
+  expect(remote?.getAttribute('data-turnleaf-external-href')).toBe(
+    'https://attacker.example/leave',
+  );
+  expect(remote?.getAttribute('role')).toBe('link');
+  expect(remote?.getAttribute('tabindex')).toBe('0');
+  for (const id of ['#internal', '#encoded', '#scheme-relative', '#file', '#malformed']) {
+    expect(document.querySelector(id)?.hasAttribute('data-turnleaf-external-href')).toBe(false);
+  }
   expect(document.querySelector('#local-image')?.getAttribute('src')).toBe('../Images/cover.jpg');
   expect(document.querySelector('#embedded-image')?.getAttribute('src')).toMatch(
     /^data:image\/png/,
@@ -647,9 +685,14 @@ it('sanitizes Section.render output and packaged stylesheets before iframe seria
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(rendered).toContain('http-equiv="Content-Security-Policy"');
     expect(rendered).toContain("img-src 'self' data: blob:");
-    expect(rendered).not.toContain('attacker.example');
-
     const serializedDoc = new DOMParser().parseFromString(rendered, 'text/html');
+    // The only surviving remote URL is the inert external-link attribute on the <a>.
+    for (const anchor of serializedDoc.querySelectorAll('[data-turnleaf-external-href]')) {
+      expect(anchor.localName).toBe('a');
+      anchor.removeAttribute('data-turnleaf-external-href');
+    }
+    expect(serializedDoc.documentElement.outerHTML).not.toContain('attacker.example');
+
     expect(
       serializedDoc.querySelectorAll('meta[http-equiv="Content-Security-Policy"]'),
     ).toHaveLength(1);

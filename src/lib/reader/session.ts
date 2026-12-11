@@ -268,6 +268,31 @@ export function resolveReaderSwipeAction(
   return deltaX < 0 ? 'next' : 'previous';
 }
 
+const EXTERNAL_LINK_MAX_LENGTH = 2048;
+
+/**
+ * Validates an EPUB `<a href>` that points outside the book. Only absolute `http:`/`https:`
+ * URLs without embedded credentials, whitespace, or control characters are accepted; the
+ * normalized URL is returned so callers never open the raw author string.
+ */
+export function parseExternalLinkUrl(value: string | null | undefined): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > EXTERNAL_LINK_MAX_LENGTH) return null;
+  // eslint-disable-next-line no-control-regex
+  if (/[\s\u0000-\u001f\u007f\\]/.test(trimmed)) return null;
+  if (!/^https?:\/\//i.test(trimmed)) return null;
+  let url: URL;
+  try {
+    url = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+  if (!url.hostname || url.username || url.password) return null;
+  return url.href;
+}
+
 export function resolveReaderTapZone(
   xRatio: number,
   yRatio: number,
@@ -1014,10 +1039,13 @@ const PASSAGE_BLOCK_TAGS = new Set([
   'figcaption',
 ]);
 const FOCUSABLE_LINK_SELECTOR = 'a[href], area[href]';
+/** Sanitized external `<a>` links keep their validated URL here instead of `href`. */
+const EXTERNAL_LINK_ATTR = 'data-turnleaf-external-href';
+const EXTERNAL_LINK_SELECTOR = `a[${EXTERNAL_LINK_ATTR}]`;
 const ILLUSTRATION_CONTROL_ATTR = 'data-turnleaf-illustration';
 const ILLUSTRATION_FALLBACK_LABEL_ATTR = 'data-turnleaf-illustration-label';
 const ILLUSTRATION_CONTROL_SELECTOR = `[${ILLUSTRATION_CONTROL_ATTR}]`;
-const FOCUSABLE_CONTENT_SELECTOR = `${FOCUSABLE_LINK_SELECTOR}, ${ILLUSTRATION_CONTROL_SELECTOR}`;
+const FOCUSABLE_CONTENT_SELECTOR = `${FOCUSABLE_LINK_SELECTOR}, ${EXTERNAL_LINK_SELECTOR}, ${ILLUSTRATION_CONTROL_SELECTOR}`;
 const INTERACTIVE_ILLUSTRATION_ANCESTOR_SELECTOR =
   'a[href], area[href], button, input, select, textarea, audio, video, summary, [contenteditable="true"], [role="button"], [role="link"]';
 const LATE_LAYOUT_RESOURCE_TAGS = new Set([
@@ -6164,6 +6192,13 @@ function assertSafeHtmlReparse(document: Document): void {
       const name = attribute.name.toLowerCase();
       const localName = attribute.localName.toLowerCase();
       if (
+        name === EXTERNAL_LINK_ATTR &&
+        tag === 'a' &&
+        parseExternalLinkUrl(attribute.value) === attribute.value
+      ) {
+        continue;
+      }
+      if (
         name.startsWith('data-turnleaf-') ||
         localName.startsWith('data-turnleaf-') ||
         name.startsWith('on') ||
@@ -6376,9 +6411,16 @@ export async function sanitizeEpubDocument(
       return;
     }
 
+    let externalLinkUrl: string | null = null;
     for (const attribute of [...element.attributes]) {
       const name = attribute.name.toLowerCase();
       const localName = attribute.localName.toLowerCase();
+      if (name === EXTERNAL_LINK_ATTR && tag === 'a') {
+        // Re-sanitizing an already sanitized chapter keeps the validated external URL.
+        externalLinkUrl ??= parseExternalLinkUrl(attribute.value);
+        element.removeAttribute(attribute.name);
+        continue;
+      }
       if (
         name.startsWith('data-turnleaf-') ||
         localName.startsWith('data-turnleaf-') ||
@@ -6437,6 +6479,9 @@ export async function sanitizeEpubDocument(
               ? 'media'
               : 'resource';
       if (!isSafeEpubReference(attribute.value, kind, document.baseURI)) {
+        if (kind === 'link' && tag === 'a' && isHref) {
+          externalLinkUrl ??= parseExternalLinkUrl(attribute.value);
+        }
         element.removeAttribute(attribute.name);
         if (isStylesheet) element.remove();
         continue;
@@ -6465,6 +6510,11 @@ export async function sanitizeEpubDocument(
       element.removeAttribute('rel');
       if ('onclick' in element) {
         (element as HTMLElement).onclick = null;
+      }
+      if (externalLinkUrl && tag === 'a') {
+        element.setAttribute(EXTERNAL_LINK_ATTR, externalLinkUrl);
+        element.setAttribute('role', 'link');
+        if (!element.hasAttribute('tabindex')) element.setAttribute('tabindex', '0');
       }
     }
   });
@@ -7531,6 +7581,7 @@ export class ReaderSession {
     ((illustration: ReaderIllustration, opener: FocusableTarget | null) => void) | null = null;
   private onFootnotePopover:
     ((popover: ReaderFootnotePopover | null, opener: FocusableTarget | null) => void) | null = null;
+  private onExternalLink: ((url: string, opener: HTMLElement) => void) | null = null;
 
   private onLocation:
     | ((
@@ -7881,6 +7932,14 @@ export class ReaderSession {
       );
     }
     this.guardSpineSections(book);
+  }
+
+  /**
+   * Receives validated external `http:`/`https:` links the reader activates. Without a handler,
+   * external links stay inert. The session never opens them itself.
+   */
+  setExternalLinkHandler(handler: ((url: string, opener: HTMLElement) => void) | null): void {
+    this.onExternalLink = handler;
   }
 
   async open(
@@ -11031,6 +11090,7 @@ export class ReaderSession {
     this.lastContentScrollAt = 0;
     this.onIllustration = null;
     this.onFootnotePopover = null;
+    this.onExternalLink = null;
     this.layoutGeneration = 0;
     if (this.tapBoundsTarget && this.viewportClick) {
       this.tapBoundsTarget.removeEventListener('click', this.viewportClick);
@@ -13801,11 +13861,24 @@ export class ReaderSession {
       lastIllustrationKeyboardActivation = null;
     };
 
+    const activateExternalLink = (event: Event, rawTarget: Element | null): boolean => {
+      const external = rawTarget?.closest?.(EXTERNAL_LINK_SELECTOR) as HTMLElement | null;
+      if (!external) return false;
+      if (this.hasNonCollapsedSelection(contents)) return true;
+      event.preventDefault();
+      event.stopPropagation();
+      this.handledLinkEvents.add(event);
+      const url = parseExternalLinkUrl(external.getAttribute(EXTERNAL_LINK_ATTR));
+      if (url) this.onExternalLink?.(url, external);
+      return true;
+    };
+
     const handleLinkClick = (event: MouseEvent) => {
       if (event.defaultPrevented) return;
       if (typeof event.button === 'number' && event.button !== 0) return;
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const rawTarget = event.target as Element | null;
+      if (activateExternalLink(event, rawTarget)) return;
       const link = rawTarget?.closest?.(FOCUSABLE_LINK_SELECTOR) as HTMLElement | null;
       if (!link) return;
       if (this.hasNonCollapsedSelection(contents)) return;
@@ -13850,6 +13923,7 @@ export class ReaderSession {
       if (event.key !== 'Enter' || event.defaultPrevented || event.repeat) return;
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       const rawTarget = (event.target as Element | null) ?? (doc.activeElement as Element | null);
+      if (activateExternalLink(event, rawTarget)) return;
       const link = rawTarget?.closest?.(FOCUSABLE_LINK_SELECTOR) as HTMLElement | null;
       if (!link) return;
       if (this.hasNonCollapsedSelection(contents)) return;
@@ -19564,7 +19638,7 @@ export class ReaderSession {
       ? `${PUBLISHER_PROSE_OVERRIDE_SELECTOR} { line-height: ${value.lineHeight} !important; letter-spacing: ${value.letterSpacing}em !important; word-spacing: ${value.wordSpacing}em !important; margin-block-end: ${value.paragraphSpacing}em !important; text-align: ${value.alignment} !important; hyphens: ${hyphens} !important;${indentDeclaration} }`
       : `p { ${paragraphFontRule}margin-block-end: ${value.paragraphSpacing}em !important; text-align: ${value.alignment} !important; hyphens: ${hyphens} !important;${indentDeclaration} }`;
     const linkStyles = `color: ${palette.link} !important; text-decoration: underline !important; text-decoration-line: underline !important;`;
-    const linkSubtreeRule = `a[href], a[href] * { color: ${palette.link} !important; background-color: transparent !important; background-image: none !important; }`;
+    const linkSubtreeRule = `a[href], a[href] *, ${EXTERNAL_LINK_SELECTOR}, ${EXTERNAL_LINK_SELECTOR} * { color: ${palette.link} !important; background-color: transparent !important; background-image: none !important; }`;
     const proseFontOverrideSelector = value.publisherStyles
       ? PUBLISHER_PROSE_FONT_OVERRIDE_SELECTOR
       : UNSTYLED_PROSE_FONT_OVERRIDE_SELECTOR;
@@ -19605,10 +19679,10 @@ export class ReaderSession {
       '[data-turnleaf-illustration] { cursor: zoom-in; }',
       'svg[viewBox] { height: auto !important; }',
       'a[href] img, a[href] svg { cursor: pointer; }',
-      `a[href] { ${linkStyles} text-underline-offset: 0.15em; }`,
+      `a[href], ${EXTERNAL_LINK_SELECTOR} { ${linkStyles} text-underline-offset: 0.15em; }`,
       linkSubtreeRule,
       `a[href]:link, a[href]:visited, a[href]:hover, a[href]:active { ${linkStyles} }`,
-      'a:not([href]) { color: inherit !important; text-decoration: none !important; text-decoration-line: none !important; }',
+      `a:not([href]):not([${EXTERNAL_LINK_ATTR}]) { color: inherit !important; text-decoration: none !important; text-decoration-line: none !important; }`,
       `a[href]:focus-visible, area[href]:focus-visible, [tabindex]:not(body):focus-visible { outline: 3px solid ${palette.focusOuter} !important; outline-offset: 2px !important; box-shadow: 0 0 0 2px ${palette.focusInner} !important; border-radius: 2px; }`,
       `::selection { background: ${palette.selection} !important; }`,
     );
