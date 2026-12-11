@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- feat(library): show reading list neighbors in Book actions
+
 ## 0.12.0
 
 - test(library): verify reading status filter persists across Highlights shelf switches
