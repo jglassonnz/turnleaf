@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat(reader): lock the screen orientation while reading on Android
 - feat(reader): define selected words with an online or downloaded dictionary
 - feat(reader): show the status bar with reader controls and a footer clock
 - feat(reader): animate page turns and let pages follow a horizontal drag

@@ -5,6 +5,13 @@ export type ReaderFlow = 'paginated' | 'scrolled';
 export type ReaderColumns = 'auto' | 'single' | 'two';
 /** What the left slot of the reading-details footer shows; tapping it switches. */
 export type ReaderFooterLeft = 'chapter' | 'clock';
+export type ReaderOrientation = 'auto' | 'portrait' | 'landscape';
+
+export const READER_ORIENTATIONS: readonly ReaderOrientation[] = ['auto', 'portrait', 'landscape'];
+
+export function isReaderOrientation(value: unknown): value is ReaderOrientation {
+  return typeof value === 'string' && (READER_ORIENTATIONS as readonly string[]).includes(value);
+}
 
 const READER_FONT_FAMILIES: ReadonlySet<ReaderFontFamily> = new Set([
   'book',
@@ -61,6 +68,8 @@ export interface Appearance {
   keepAwake: boolean;
   volumeButtons: boolean;
   invertHardwareButtons: boolean;
+  /** Android: lock the screen orientation while the reader is open. */
+  orientation: ReaderOrientation;
 }
 
 export const MIN_PAGE_MARGIN = 8;
@@ -90,6 +99,7 @@ export const defaultAppearance: Appearance = {
   keepAwake: false,
   volumeButtons: false,
   invertHardwareButtons: false,
+  orientation: 'auto',
 };
 
 const MIN_FONT_SIZE = 14;
@@ -160,6 +170,7 @@ export function parseAppearance(value: string): Appearance {
   const rawReadingShortcuts = readOwnField(parsed, 'readingShortcuts');
   const rawPageAnimation = readOwnField(parsed, 'pageAnimation');
   const rawShowClock = readOwnField(parsed, 'showClock');
+  const rawOrientation = readOwnField(parsed, 'orientation');
   return {
     mode,
     flow,
@@ -217,5 +228,8 @@ export function parseAppearance(value: string): Appearance {
     keepAwake: readOwnField(parsed, 'keepAwake') === true,
     volumeButtons: readOwnField(parsed, 'volumeButtons') === true,
     invertHardwareButtons: readOwnField(parsed, 'invertHardwareButtons') === true,
+    orientation: isReaderOrientation(rawOrientation)
+      ? rawOrientation
+      : defaultAppearance.orientation,
   };
 }
