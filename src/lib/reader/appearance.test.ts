@@ -32,6 +32,15 @@ describe('appearance serialization', () => {
     expect(parseAppearance('{"pageAnimation":0}').pageAnimation).toBe(true);
   });
 
+  it('defaults the reading-details clock on and keeps an explicit opt-out', () => {
+    expect(parseAppearance('{}').showClock).toBe(true);
+    expect(parseAppearance('{"showClock":false}').showClock).toBe(false);
+    expect(parseAppearance('{"showClock":"no"}').showClock).toBe(true);
+    expect(parseAppearance('{}').footerLeft).toBe('chapter');
+    expect(parseAppearance('{"footerLeft":"clock"}').footerLeft).toBe('clock');
+    expect(parseAppearance('{"footerLeft":"weather"}').footerLeft).toBe('chapter');
+  });
+
   it('round trips dyslexic and publisher fontFamily presets and falls back on unknown values', () => {
     for (const fontFamily of ['book', 'sans', 'accessible', 'dyslexic', 'publisher'] as const) {
       const next = { ...defaultAppearance, fontFamily };
@@ -129,6 +138,8 @@ describe('appearance serialization', () => {
           hyphenation: 'yes',
           progressBar: null,
           pageAnimation: 'off',
+          showClock: 'off',
+          footerLeft: 1,
           readingShortcuts: 'no',
           keepAwake: 1,
           volumeButtons: 'true',
