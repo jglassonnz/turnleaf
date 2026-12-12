@@ -4177,7 +4177,11 @@ describe('ReaderSession', () => {
     await preparePromise;
 
     expect(unsafeRemote.hasAttribute('href')).toBe(false);
-    expect(unsafeRemote.hasAttribute('tabindex')).toBe(false);
+    // Remote http(s) links become inert external links that open only after confirmation.
+    expect(unsafeRemote.getAttribute('data-turnleaf-external-href')).toBe(
+      'https://attacker.example/phish',
+    );
+    expect(unsafeRemote.getAttribute('tabindex')).toBe('0');
     expect(safeOffscreen.hasAttribute('tabindex')).toBe(false);
     expect(safeOffscreen.hasAttribute('data-turnleaf-tabindex')).toBe(false);
 
@@ -4186,8 +4190,8 @@ describe('ReaderSession', () => {
     session.syncVisibleColumnLinks();
     expect(safeVisible.getAttribute('tabindex')).toBeNull();
     expect(safeOffscreen.getAttribute('tabindex')).toBe('-1');
-    expect(unsafeRemote.hasAttribute('tabindex')).toBe(false);
-    expect(unsafeRemote.hasAttribute('data-turnleaf-tabindex')).toBe(false);
+    expect(unsafeRemote.getAttribute('tabindex')).toBe('-1');
+    expect(unsafeRemote.getAttribute('data-turnleaf-tabindex')).toBe('0');
 
     session.destroy();
   });
@@ -4980,16 +4984,16 @@ describe('ReaderSession', () => {
       'padding-top: 0.5rem !important; padding-bottom: 0px !important; box-sizing: border-box; touch-action: pan-y;',
     );
     expect(styleEl?.textContent).toContain(
-      'a[href] { color: #1943ba !important; text-decoration: underline !important; text-decoration-line: underline !important; text-underline-offset: 0.15em; }',
+      'a[href], a[data-turnleaf-external-href] { color: #1943ba !important; text-decoration: underline !important; text-decoration-line: underline !important; text-underline-offset: 0.15em; }',
     );
     expect(styleEl?.textContent).toContain(
-      'a[href], a[href] * { color: #1943ba !important; background-color: transparent !important; background-image: none !important; }',
+      'a[href], a[href] *, a[data-turnleaf-external-href], a[data-turnleaf-external-href] * { color: #1943ba !important; background-color: transparent !important; background-image: none !important; }',
     );
     expect(styleEl?.textContent).toContain(
       'a[href]:link, a[href]:visited, a[href]:hover, a[href]:active { color: #1943ba !important; text-decoration: underline !important; text-decoration-line: underline !important; }',
     );
     expect(styleEl?.textContent).toContain(
-      'a:not([href]) { color: inherit !important; text-decoration: none !important; text-decoration-line: none !important; }',
+      'a:not([href]):not([data-turnleaf-external-href]) { color: inherit !important; text-decoration: none !important; text-decoration-line: none !important; }',
     );
     expect(styleEl?.textContent).toContain(
       'a[href]:focus-visible, area[href]:focus-visible, [tabindex]:not(body):focus-visible { outline: 3px solid #111827 !important; outline-offset: 2px !important; box-shadow: 0 0 0 2px #ffffff !important; border-radius: 2px; }',
@@ -5011,16 +5015,16 @@ describe('ReaderSession', () => {
 
     session.applyAppearance({ ...defaultAppearance, mode: 'dark' });
     expect(styleEl?.textContent).toContain(
-      'a[href] { color: #93c5fd !important; text-decoration: underline !important; text-decoration-line: underline !important; text-underline-offset: 0.15em; }',
+      'a[href], a[data-turnleaf-external-href] { color: #93c5fd !important; text-decoration: underline !important; text-decoration-line: underline !important; text-underline-offset: 0.15em; }',
     );
     expect(styleEl?.textContent).toContain(
-      'a[href], a[href] * { color: #93c5fd !important; background-color: transparent !important; background-image: none !important; }',
+      'a[href], a[href] *, a[data-turnleaf-external-href], a[data-turnleaf-external-href] * { color: #93c5fd !important; background-color: transparent !important; background-image: none !important; }',
     );
     expect(styleEl?.textContent).toContain(
       'a[href]:link, a[href]:visited, a[href]:hover, a[href]:active { color: #93c5fd !important; text-decoration: underline !important; text-decoration-line: underline !important; }',
     );
     expect(styleEl?.textContent).toContain(
-      'a:not([href]) { color: inherit !important; text-decoration: none !important; text-decoration-line: none !important; }',
+      'a:not([href]):not([data-turnleaf-external-href]) { color: inherit !important; text-decoration: none !important; text-decoration-line: none !important; }',
     );
     expect(styleEl?.textContent).toContain(
       'a[href]:focus-visible, area[href]:focus-visible, [tabindex]:not(body):focus-visible { outline: 3px solid #f4f4f5 !important; outline-offset: 2px !important; box-shadow: 0 0 0 2px #09090b !important; border-radius: 2px; }',
@@ -5877,14 +5881,16 @@ describe('ReaderSession', () => {
       );
       expect(css).toContain('text-decoration-line: underline !important;');
       expect(css).toContain(
-        'a:not([href]) { color: inherit !important; text-decoration: none !important; text-decoration-line: none !important; }',
+        'a:not([href]):not([data-turnleaf-external-href]) { color: inherit !important; text-decoration: none !important; text-decoration-line: none !important; }',
       );
       expect(css).toContain(
         'a[href]:focus-visible, area[href]:focus-visible, [tabindex]:not(body):focus-visible { outline: 3px solid',
       );
       expect(css).toContain('box-shadow: 0 0 0 2px');
 
-      const linkMatch = css.match(/\na\[href\] \{ color:\s*([^;!]+?)\s*!important;/);
+      const linkMatch = css.match(
+        /\na\[href\], a\[data-turnleaf-external-href\] \{ color:\s*([^;!]+?)\s*!important;/,
+      );
       const bg = parseCssColor(viewport.style.backgroundColor || viewport.style.background)!;
       const link = parseCssColor(linkMatch?.[1] ?? '')!;
       expect(contrastRatio(link, bg)).toBeGreaterThanOrEqual(4.5);
@@ -8196,7 +8202,7 @@ describe('ReaderSession', () => {
 
     const styleEl = chapterDoc.getElementById('epubjs-inserted-css-turnleaf');
     expect(styleEl?.textContent).toContain(
-      'a[href] { color: #1943ba !important; text-decoration: underline !important; text-decoration-line: underline !important; text-underline-offset: 0.15em; }',
+      'a[href], a[data-turnleaf-external-href] { color: #1943ba !important; text-decoration: underline !important; text-decoration-line: underline !important; text-underline-offset: 0.15em; }',
     );
     expect(styleEl?.textContent).toContain(
       'a[href]:link, a[href]:visited, a[href]:hover, a[href]:active { color: #1943ba !important; text-decoration: underline !important; text-decoration-line: underline !important; }',
@@ -8213,7 +8219,7 @@ describe('ReaderSession', () => {
       publisherStyles: false,
     });
     expect(styleEl?.textContent).toContain(
-      'a[href] { color: #93c5fd !important; text-decoration: underline !important; text-decoration-line: underline !important; text-underline-offset: 0.15em; }',
+      'a[href], a[data-turnleaf-external-href] { color: #93c5fd !important; text-decoration: underline !important; text-decoration-line: underline !important; text-underline-offset: 0.15em; }',
     );
     expect(styleEl?.textContent).toContain(
       'a[href]:link, a[href]:visited, a[href]:hover, a[href]:active { color: #93c5fd !important; text-decoration: underline !important; text-decoration-line: underline !important; }',

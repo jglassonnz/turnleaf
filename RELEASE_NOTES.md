@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- feat(reader): open external book links in the browser after confirmation
 - feat(reader): keep a "Back to N%" chip after jumps until you read on
 - feat(library): show reading list neighbors in Book actions
 
