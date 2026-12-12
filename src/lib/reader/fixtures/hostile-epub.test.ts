@@ -301,9 +301,31 @@ it('accepts only absolute credential-free http(s) URLs as external book links', 
     'https://example.org/\u0000',
     'https:\\\\example.org',
     `https://example.org/${'a'.repeat(2048)}`,
+    // Within the limit as typed, but not once each "é" is percent-encoded.
+    `https://example.org/${'é'.repeat(1100)}`,
   ]) {
     expect(parseExternalLinkUrl(rejected), String(rejected)).toBeNull();
   }
+});
+
+// A URL with non-ASCII path characters passes the 2048-char limit on the raw author string,
+// but URL normalization percent-encodes it (each "é" becomes "%C3%A9").
+const longUnicodeExternalUrl = `https://example.org/${'é'.repeat(700)}`;
+
+it('keeps normalized external link URLs valid for the validator that produced them', () => {
+  const normalized = parseExternalLinkUrl(longUnicodeExternalUrl);
+  expect(normalized).not.toBeNull();
+  // Activation re-validates the stored attribute: it must still be accepted.
+  expect(parseExternalLinkUrl(normalized)).toBe(normalized);
+});
+
+it('loads a chapter with a long non-ASCII external link', async () => {
+  const xhtml = `<?xml version="1.0" encoding="UTF-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml"><head><title>c</title></head>
+<body><p id="text">Chapter text</p><p><a id="ext" href="${longUnicodeExternalUrl}">source</a></p></body></html>`;
+  const document = new DOMParser().parseFromString(xhtml, 'application/xhtml+xml');
+  await expect(sanitizeEpubDocument(document)).resolves.toBeUndefined();
+  expect(document.getElementById('text')?.textContent).toBe('Chapter text');
 });
 
 it('keeps local EPUB content while removing network and executable references', async () => {

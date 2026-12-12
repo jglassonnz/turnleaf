@@ -300,17 +300,26 @@ export function resolveReaderSwipeAction(
   return deltaX < 0 ? 'next' : 'previous';
 }
 
+/** Longest external link kept, in bytes of the normalized URL (each `%XX` escape is one byte). */
 const EXTERNAL_LINK_MAX_LENGTH = 2048;
+
+function normalizedUrlByteLength(href: string): number {
+  // A serialized URL is ASCII, with every other byte percent-encoded.
+  return href.replace(/%[0-9a-f]{2}/gi, '_').length;
+}
 
 /**
  * Validates an EPUB `<a href>` that points outside the book. Only absolute `http:`/`https:`
  * URLs without embedded credentials, whitespace, or control characters are accepted; the
- * normalized URL is returned so callers never open the raw author string.
+ * normalized URL is returned so callers never open the raw author string. The length cap
+ * applies to the normalized URL, so a returned URL always validates again unchanged, and an
+ * over-long link is dropped (it stays plain text) rather than stored.
  */
 export function parseExternalLinkUrl(value: string | null | undefined): string | null {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
-  if (!trimmed || trimmed.length > EXTERNAL_LINK_MAX_LENGTH) return null;
+  // A normalized URL is at most three characters per byte; anything longer is rejected unparsed.
+  if (!trimmed || trimmed.length > EXTERNAL_LINK_MAX_LENGTH * 3) return null;
   // eslint-disable-next-line no-control-regex
   if (/[\s\u0000-\u001f\u007f\\]/.test(trimmed)) return null;
   if (!/^https?:\/\//i.test(trimmed)) return null;
@@ -322,6 +331,7 @@ export function parseExternalLinkUrl(value: string | null | undefined): string |
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
   if (!url.hostname || url.username || url.password) return null;
+  if (normalizedUrlByteLength(url.href) > EXTERNAL_LINK_MAX_LENGTH) return null;
   return url.href;
 }
 
