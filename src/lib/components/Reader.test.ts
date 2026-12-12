@@ -3063,6 +3063,78 @@ describe('Reader mount lifecycle and TOC accessibility', () => {
     }
   });
 
+  it('rubber-bands the last page back when a drag past 30% hits the end of the book', async () => {
+    const animateCalls: Keyframe[][] = [];
+    Object.defineProperty(Element.prototype, 'animate', {
+      configurable: true,
+      writable: true,
+      value: (keyframes: Keyframe[]) => {
+        animateCalls.push(keyframes);
+        return {
+          finished: Promise.resolve(),
+          cancel: vi.fn(),
+          commitStyles: vi.fn(),
+        } as unknown as Animation;
+      },
+    });
+    sessionConfig.spineHrefs = ['chapter-1.xhtml', 'chapter-2.xhtml'];
+    try {
+      mounted = mount(Reader, {
+        target,
+        props: {
+          bookUrl: 'blob:end-drag',
+          bookId: 'book-end-drag',
+          title: 'End Drag',
+          onBack: vi.fn(),
+          onRelocated: vi.fn(),
+        },
+      });
+      flushSync();
+      await vi.waitFor(() => expect(openSessionMock).toHaveBeenCalledOnce());
+      const activeSession = sessionInstances.at(-1)!;
+      // Last page of the last chapter: there is no next page to turn to.
+      sessionState.callbacks!.onLocation(
+        makeLocation({
+          cfi: 'epubcfi(/6/4!/4/2/1:0)',
+          href: 'chapter-2.xhtml',
+          spineIndex: 1,
+          pageIndex: 4,
+          pageCount: 5,
+          percentage: 1,
+        }),
+        'restore',
+      );
+      flushSync();
+      const viewportEl = target.querySelector<HTMLElement>('.reader-viewport')!;
+      Object.defineProperty(viewportEl, 'clientWidth', { configurable: true, value: 400 });
+      nextSessionMock.mockClear();
+      nextSessionMock.mockImplementation(async () => undefined); // epub.js next() at the end: no relocation
+
+      const handler = activeSession.swipeDragHandler!;
+      handler({ phase: 'move', deltaX: -160 });
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+      handler({ phase: 'end', deltaX: -160, action: 'next' });
+      await vi.waitFor(() => expect(nextSessionMock).toHaveBeenCalledOnce());
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+
+      // The page should rubber-band back from the finger, never slide fully out of view
+      // (a blank viewport) and then slide back in.
+      const offscreen = animateCalls.filter((frames) =>
+        frames.some((frame) => frame.transform === 'translate3d(-400px, 0, 0)'),
+      );
+      expect(animateCalls.map((frames) => frames.map((f) => f.transform).join(' -> '))).toEqual([
+        'translate3d(-160px, 0, 0) -> translate3d(0px, 0, 0)',
+      ]);
+      expect(offscreen).toHaveLength(0);
+    } finally {
+      sessionConfig.spineHrefs = [];
+      nextSessionMock.mockReset();
+      nextSessionMock.mockImplementation(() => Promise.resolve());
+      Reflect.deleteProperty(Element.prototype, 'animate');
+    }
+  });
+
   it('confirms validated external book links before opening them in the system browser', async () => {
     mounted = mount(Reader, {
       target,

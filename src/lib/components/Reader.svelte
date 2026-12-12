@@ -7629,6 +7629,15 @@
     };
   }
 
+  /** True on the first page of the book (turning back) or the last page (turning on). */
+  function atBookEdge(turnDirection: PageTurn): boolean {
+    const current = location;
+    if (!current || spineHrefs.length === 0 || current.pageCount <= 0) return false;
+    return turnDirection === 'next'
+      ? current.spineIndex >= spineHrefs.length - 1 && current.pageIndex >= current.pageCount - 1
+      : current.spineIndex <= 0 && current.pageIndex <= 0;
+  }
+
   function handleSwipeDrag(drag: ReaderSwipeDrag, owner: ReaderSession): boolean {
     if (destroyed || session !== owner) return false;
     const blocked =
@@ -7668,6 +7677,12 @@
       // The session turns the page right away; the column slide continues from the finger.
       pendingColumnTurnOffset = drag.deltaX;
       return false;
+    }
+    if (atBookEdge(action)) {
+      // Nothing to turn to: rubber-band back instead of throwing the page off-screen and back.
+      if (viewportAnimator.isDisplaced) void viewportAnimator.settle();
+      handleReaderTap(action);
+      return true;
     }
     dragExitedPage = true;
     void viewportAnimator
